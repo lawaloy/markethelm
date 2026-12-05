@@ -61,6 +61,11 @@ class _FinnhubHandler(BaseHTTPRequestHandler):
             self.send_error(404)
             return
 
+        # The key must arrive as a header, never as a loggable query parameter.
+        if "token" in parse_qs(parsed.query) or not self.headers.get("X-Finnhub-Token"):
+            self.send_error(401)
+            return
+
         if symbol == "THROTTLED" and attempt == 1:
             self.send_response(429)
             self.send_header("Retry-After", "0")
@@ -156,9 +161,9 @@ def _workflow(
     # Keep the integration test quick while still exercising a real socket timeout.
     session_get = client.session.get
 
-    def short_get(url, *, params, timeout):
+    def short_get(url, *, params, headers, timeout):
         del timeout
-        return session_get(url, params=params, timeout=0.5)
+        return session_get(url, params=params, headers=headers, timeout=0.5)
 
     monkeypatch.setattr(client.session, "get", short_get)
     return workflow

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import threading
 import time
 from datetime import datetime, timezone
@@ -16,6 +17,58 @@ from pathlib import Path
 LOG_FORMAT = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
 _LOCK = threading.RLock()
 _HANDLER_MARKER = "_markethelm_handler"
+
+REDACTED = "[REDACTED]"
+# Environment variables whose values are always masked, plus any *_KEY/*_TOKEN/
+# *_SECRET/*_PASSWORD/*_WEBHOOK_URL/*_DATABASE_URL variable (see _secret_env_values).
+SECRET_ENV_NAMES = ("FINNHUB_API_KEY", "OPENAI_API_KEY", "MARKETHELM_AUTH_SECRET")
+_SECRET_ENV_SUFFIXES = ("_KEY", "_TOKEN", "_SECRET", "_PASSWORD", "_WEBHOOK_URL", "_DATABASE_URL")
+_MIN_SECRET_LENGTH = 6
+_SECRET_PATTERNS = (
+    # Query-string or key=value secrets: ?token=..., &api_key=..., apikey=...
+    re.compile(
+        r"(?i)\b((?:access_|api_?|auth_|reset_|verify_)?token|api_?key|apikey|secret|password)"
+        r"(=)([^&\s'\"]+)"
+    ),
+    # Header-style secrets: X-Finnhub-Token: ..., 'Authorization': 'Bearer ...'
+    re.compile(
+        r"(?i)((?:x-finnhub-token|x-api-key|authorization)['\"]?\s*[:=]\s*['\"]?)"
+        r"((?:bearer\s+)?[^'\",\s}]+)"
+    ),
+    # Credentials inside URLs: postgresql://user:password@host
+    re.compile(r"(://[^:/@\s]+:)([^@\s]+)(@)"),
+)
+
+
+def _secret_env_values() -> list[str]:
+    values = []
+    for name, value in os.environ.items():
+        upper = name.upper()
+        if upper in SECRET_ENV_NAMES or upper.endswith(_SECRET_ENV_SUFFIXES):
+            value = (value or "").strip()
+            if len(value) >= _MIN_SECRET_LENGTH:
+                values.append(value)
+    # Longest first so a secret containing another secret is masked whole.
+    return sorted(set(values), key=len, reverse=True)
+
+
+def redact_secrets(text: str) -> str:
+    """Mask API keys, tokens, passwords and known secret env values in ``text``."""
+    if not text:
+        return text
+    for value in _secret_env_values():
+        text = text.replace(value, REDACTED)
+    text = _SECRET_PATTERNS[0].sub(lambda m: f"{m.group(1)}{m.group(2)}{REDACTED}", text)
+    text = _SECRET_PATTERNS[1].sub(lambda m: f"{m.group(1)}{REDACTED}", text)
+    text = _SECRET_PATTERNS[2].sub(lambda m: f"{m.group(1)}{REDACTED}{m.group(3)}", text)
+    return text
+
+
+class RedactingFormatter(logging.Formatter):
+    """Formatter that masks secrets in the message, arguments and traceback."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        return redact_secrets(super().format(record))
 
 
 def get_logger(name: str = "markethelm") -> logging.Logger:
@@ -62,7 +115,7 @@ def configure_logging(
             handler.close()
 
         root.setLevel(resolved_level)
-        formatter = logging.Formatter(LOG_FORMAT, datefmt="%Y-%m-%dT%H:%M:%SZ")
+        formatter = RedactingFormatter(LOG_FORMAT, datefmt="%Y-%m-%dT%H:%M:%SZ")
         formatter.converter = time.gmtime
 
         def attach(handler: logging.Handler, minimum: int) -> None:

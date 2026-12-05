@@ -70,6 +70,10 @@ def _quote_outcome_provenance(
     return quote_at.isoformat(), session.isoformat(), True
 
 
+# Finnhub accepts the API key as this header (https://finnhub.io/docs/api/authentication).
+FINNHUB_TOKEN_HEADER = "X-Finnhub-Token"
+
+
 class RateLimiter:
     """
     Thread-safe rate limiter using token bucket algorithm.
@@ -211,16 +215,17 @@ class FinnhubClient:
         # Respect rate limits
         self.rate_limiter.wait_if_needed()
 
-        # Add API key to params
+        # The key travels in a header, never the query string: requests puts the full
+        # URL into HTTPError messages, and those end up in logs.
         params = params.copy()
-        params["token"] = self.api_key
+        headers = {FINNHUB_TOKEN_HEADER: self.api_key}
 
         url = f"{self.base_url}/{endpoint}"
 
         max_retries = 3
         for attempt in range(max_retries):
             try:
-                response = self.session.get(url, params=params, timeout=10)
+                response = self.session.get(url, params=params, headers=headers, timeout=10)
 
                 # Handle 429 rate limit errors explicitly
                 if response.status_code == 429:

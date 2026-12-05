@@ -52,6 +52,19 @@ access and lifecycle logs use the same configuration. `configure_logging(force=T
 explicitly closes and replaces MarketHelm's handlers; unrelated handlers such as
 pytest capture remain attached.
 
+### Secret redaction
+
+MarketHelm's handlers mask secrets before anything is written, including
+arguments and tracebacks: `token=`, `api_key=`, `password=` and similar
+key=value pairs, `X-Finnhub-Token` and `Authorization` headers, passwords in
+`scheme://user:password@host` URLs, and the values of `FINNHUB_API_KEY`,
+`OPENAI_API_KEY`, `MARKETHELM_AUTH_SECRET` and any `*_KEY`, `*_TOKEN`,
+`*_SECRET`, `*_PASSWORD`, `*_WEBHOOK_URL` or `*_DATABASE_URL` variable. They
+appear as `[REDACTED]`. The Finnhub client sends its key in the
+`X-Finnhub-Token` header, so it never appears in request URLs or HTTP errors.
+Handlers you attach yourself are not filtered; use `redact_secrets()` from
+`markethelm.core.logger` if they may see secrets.
+
 Programmatic consumers may call `configure_logging()` themselves before using
 application services. A custom console level can also be supplied as
 `configure_logging(level="DEBUG")`. Applications can disable files explicitly with
