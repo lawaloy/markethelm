@@ -375,6 +375,13 @@ class EvidenceArchive:
             )
         current = self.latest()
         parent = manifest.get("parent")
+        if current is None and parent:
+            # The parent would be missing from the store and verify_chain would fail.
+            raise EvidenceIntegrityError(
+                f"The archive is empty but snapshot {snapshot_id} has parent "
+                f"{parent.get('snapshot_id')!r}; import that history first or write a root "
+                "manifest (evidence_archive.py manifest --root)."
+            )
         if current and (not parent or parent.get("snapshot_id") != current["snapshot_id"]):
             # A broken chain means evidence was restored from somewhere else; keep
             # history linear so the archive stays auditable.

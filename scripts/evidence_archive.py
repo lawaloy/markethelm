@@ -68,7 +68,14 @@ def cmd_manifest(args: argparse.Namespace) -> int:
     data_dir = Path(args.data_dir)
     # The manifest restored with the evidence (if any) becomes this snapshot's parent.
     parent = load_manifest(data_dir)
-    manifest = build_manifest(data_dir, source=args.source, parent=parent)
+    source = args.source
+    if args.root:
+        # First snapshot in an empty store: start a self-contained chain and keep
+        # the artifact it grew from as provenance only.
+        if parent is not None:
+            source = f"{source} (seeded from snapshot {parent['snapshot_id']})"
+        parent = None
+    manifest = build_manifest(data_dir, source=source, parent=parent)
     write_manifest(data_dir, manifest)
     print(json.dumps({"snapshot_id": manifest["snapshot_id"], "parent": manifest["parent"]}))
     return 0
@@ -253,6 +260,11 @@ def build_parser() -> argparse.ArgumentParser:
     manifest = sub.add_parser("manifest", help="Write evidence-manifest.json for data-dir.")
     manifest.add_argument("--data-dir", default="data")
     manifest.add_argument("--source", required=True, help="Where this snapshot came from.")
+    manifest.add_argument(
+        "--root",
+        action="store_true",
+        help="Start a new chain (no parent), e.g. the first snapshot in an empty store.",
+    )
 
     verify = sub.add_parser("verify", help="Check data-dir files against their manifest.")
     verify.add_argument("--data-dir", default="data")

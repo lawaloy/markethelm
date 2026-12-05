@@ -197,9 +197,19 @@ jobs:
 
       - name: Write evidence manifest
         if: steps.collection-day.outputs.run == 'true'
+        env:
+          EVIDENCE_BACKEND: ${{ steps.evidence-store.outputs.backend }}
+          STORE_RESTORED: ${{ steps.store-restore.outputs.restored }}
+        shell: bash
         run: |
+          root=()
+          # An empty store starts its own chain; the artifact parent is not in it.
+          if [ "${EVIDENCE_BACKEND}" != "artifact" ] && [ "${STORE_RESTORED}" = "false" ]; then
+            root=(--root)
+          fi
           python scripts/evidence_archive.py manifest --data-dir data \
-            --source "github-actions:${{ github.repository }}/runs/${{ github.run_id }}"
+            --source "github-actions:${{ github.repository }}/runs/${{ github.run_id }}" \
+            "${root[@]}"
 
       - name: Preserve cumulative projection evidence
         if: steps.collection-day.outputs.run == 'true'

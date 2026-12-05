@@ -763,8 +763,9 @@ versioning or object lock if the provider has it. Snapshots are immutable:
 Publishing refuses to overwrite a snapshot or to fork the chain.
 
 **Migrating the artifact chain:** the first run with an empty store restores the
-latest artifact and continues its chain automatically. To keep the history of every
-unexpired run instead, import it before that run (`pip install -e ".[s3]"` first):
+latest artifact, carries its data forward, and publishes a new root snapshot that
+names the artifact in its `source`. To keep the history of every unexpired run as
+linked snapshots instead, import it before that run (`pip install -e ".[s3]"` first):
 
 ```bash
 export MARKETHELM_EVIDENCE_BUCKET=... AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=...
