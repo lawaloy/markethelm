@@ -260,6 +260,11 @@ file; use the selected platform's secret manager.
 - [ ] Choose the application host, managed PostgreSQL provider, region, and budget.
 - [ ] Choose SendGrid, Mailgun, or SES and the sender domain/address.
 - [ ] Choose the monitoring service and its email/Slack/PagerDuty destination.
+- [ ] Have the draft Terms of Service and Privacy Policy reviewed and set the
+      `MARKETHELM_OPERATOR_*` details ([legal pages](CONFIGURATION.md#legal-pages)).
+- [ ] Choose an S3-compatible bucket for the
+      [projection evidence archive](#projection-evidence-archive) before Actions
+      artifacts expire.
 - [ ] Record the availability target, database RPO/RTO, backup retention, and
       person responsible for acknowledging staging incidents.
 
@@ -469,6 +474,10 @@ for `--replace-existing` upsert semantics.
 | `MARKETHELM_RATE_LIMIT_AUTH_EMAIL`      | Dashboard backend               | Verification/reset email requests/client/hour (default `5`)                                 |
 | `MARKETHELM_RATE_LIMIT_EXPENSIVE`       | Dashboard backend               | Expensive write requests/client/minute (default `10`)                                       |
 | `MARKETHELM_TRUSTED_PROXY_CIDRS`        | Dashboard backend               | Comma-separated proxy CIDRs allowed to supply `X-Forwarded-For`                             |
+| `MARKETHELM_OPERATOR_NAME`              | Dashboard backend               | Operator named in the draft Terms and Privacy Policy                                        |
+| `MARKETHELM_OPERATOR_CONTACT_EMAIL`     | Dashboard backend               | Contact address shown in the legal pages                                                    |
+| `MARKETHELM_OPERATOR_JURISDICTION`      | Dashboard backend               | Governing-law jurisdiction in the Terms                                                     |
+| `MARKETHELM_LOG_RETENTION`              | Dashboard backend               | Log retention period stated in the Privacy Policy (e.g. `30 days`)                          |
 | `ALERT_WEBHOOK_URL`                     | Tracker (alerts)                | Default webhook when rules use `webhook` without per-rule `url`                             |
 | `ALERT_WEBHOOK_FORMAT`                  | Tracker (alerts)                | `json`, `slack`, or `discord` webhook body format                                           |
 | `DISCORD_WEBHOOK_URL`                   | Tracker (alerts)                | Default Discord incoming webhook URL when a rule has no `webhook_url`                       |
@@ -631,7 +640,8 @@ Use this when moving from **local dev** to a **public host**. For day-to-day dev
 6. **Email**: verify a sender domain and configure SendGrid, Mailgun, or SES SMTP. Users only enter their recipient address in Helmtower.
 7. **Operations**: configure rate limits/proxies, collect `/metrics`, and monitor `/health/ready` plus `/health/worker`.
 8. **Secrets**: keep all credentials in the host secret manager; never commit `.env`.
-9. **Staging proof**: test cross-tenant isolation, a real alert with the dashboard stopped, provider failures/retries, backup/restore, and worker recovery before public traffic.
+9. **Legal pages**: set `MARKETHELM_OPERATOR_*`, replace the draft text after legal review, and bump `LEGAL_DOCUMENTS_VERSION` in `markethelm/legal/__init__.py` whenever the text changes.
+10. **Staging proof**: test cross-tenant isolation, a real alert with the dashboard stopped, provider failures/retries, backup/restore, and worker recovery before public traffic.
 
 Roadmap context: [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
