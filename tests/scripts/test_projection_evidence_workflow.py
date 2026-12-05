@@ -240,6 +240,10 @@ def test_projection_evidence_defaults_to_artifacts_and_uses_store_when_configure
     publish = steps["Publish projection evidence to the evidence store"]
     assert "steps.evidence-store.outputs.backend != 'artifact'" in publish["if"]
     assert "evidence_archive.py publish" in publish["run"]
+    # The first snapshot in an empty store starts its own chain.
+    manifest_step = steps["Write evidence manifest"]
+    assert manifest_step["env"]["STORE_RESTORED"] == "${{ steps.store-restore.outputs.restored }}"
+    assert "--root" in manifest_step["run"]
     # Credentials only reach the two steps that talk to the store.
     for step in (restore, publish):
         assert step["env"]["AWS_ACCESS_KEY_ID"].startswith("${{ secrets.")

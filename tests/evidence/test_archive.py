@@ -365,3 +365,30 @@ def test_s3_backend_without_boto3_names_the_extra(monkeypatch):
 
     with pytest.raises(RuntimeError, match=r"markethelm\[s3\]"):
         S3Backend("bucket")
+
+
+def test_first_store_snapshot_from_an_artifact_starts_a_verifiable_root(
+    tmp_path, local_store_env, capsys
+):
+    """An empty store seeded from an Actions artifact must not keep a parent it lacks."""
+    cli = _cli()
+    artifact = _seed(tmp_path / "artifact")
+    assert cli.main(["manifest", "--data-dir", str(artifact), "--source", "artifact-run"]) == 0
+    artifact_id = load_manifest(artifact)["snapshot_id"]
+
+    (artifact / "market_bars.sqlite").write_bytes(b"next session")
+    assert cli.main(["manifest", "--data-dir", str(artifact), "--source", "run-2"]) == 0
+    capsys.readouterr()
+    assert cli.main(["publish", "--data-dir", str(artifact)]) == 2
+    captured = capsys.readouterr()
+    assert "archive is empty" in captured.out + captured.err
+
+    assert cli.main(["manifest", "--data-dir", str(artifact), "--source", "run-2b", "--root"]) == 0
+    manifest = load_manifest(artifact)
+    assert manifest["parent"] is None
+    assert "seeded from snapshot" in manifest["source"]
+    assert cli.main(["publish", "--data-dir", str(artifact)]) == 0
+    capsys.readouterr()
+    assert cli.main(["list"]) == 0
+    assert manifest["snapshot_id"] in capsys.readouterr().out
+    assert artifact_id not in manifest["snapshot_id"]
