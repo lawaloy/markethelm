@@ -110,6 +110,29 @@ or hosted environment.
 
 </details>
 
+<a id="rsi-close-history"></a>
+<details>
+<summary><b>RSI close history</b></summary>
+
+RSI rules need about 15+ daily closes per symbol. MarketHelm tries Finnhub
+`stock/candle` daily bars first, then the closes it saved itself in
+`market_bars` (one per collected session). Whether your Finnhub plan includes
+candles is plan-dependent; see [DATA_PROVIDERS.md](DATA_PROVIDERS.md).
+
+- When Finnhub answers 401/403 or an access error, candles are skipped for six
+  hours and one warning is logged, so alerts keep working from `market_bars`
+  without spending the 60 calls/minute budget on a request that cannot succeed.
+- `MARKETHELM_PROVIDER_CANDLES=off` never calls the candle endpoint (default `auto`).
+- RSI alert emails and Slack/Discord messages include an `RSI history` line
+  (`provider daily candles` or `saved daily bars`), and webhook JSON carries
+  `history_sources`.
+- With only `market_bars`, RSI needs enough collected sessions; import older
+  snapshots with `scripts/backfill_market_data.py`.
+
+---
+
+</details>
+
 <a id="custom-market-data-providers"></a>
 <details>
 <summary><b>Custom market-data providers</b></summary>

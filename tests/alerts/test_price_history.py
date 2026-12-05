@@ -215,8 +215,8 @@ def test_load_symbol_closes_keeps_partial_provider_when_longer_than_local(tmp_pa
 
 def test_closes_by_symbol_overlays_snapshot_and_skips_bad_latest():
     with patch(
-        "markethelm.alerts.price_history.load_symbol_closes",
-        return_value=[100.0, 101.0],
+        "markethelm.alerts.price_history.load_symbol_closes_with_source",
+        return_value=([100.0, 101.0], "market_bars"),
     ) as loader:
         overlaid = closes_by_symbol(
             ["AAPL", "aapl"],

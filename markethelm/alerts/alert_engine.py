@@ -20,7 +20,7 @@ from .alert_storage import AlertStorage
 from .delivery_status import record_notifier_delivery
 from .notifiers.email_notifier import EmailNotifier
 from .notifiers.webhook_notifier import WebhookNotifier
-from .price_history import closes_by_symbol
+from .price_history import closes_by_symbol, history_source_labels
 
 logger = get_logger(__name__)
 
@@ -222,8 +222,10 @@ class AlertEngine:
         if cached is not None:
             return cached
         symbols = collect_rsi_symbols(self.alerts)
-        history = closes_by_symbol(symbols, stocks) if symbols else {}
+        sources: Dict[str, str] = {}
+        history = closes_by_symbol(symbols, stocks, sources=sources) if symbols else {}
         self._evaluate_closes_cache = history
+        self._evaluate_history_sources = sources
         return history
 
     def evaluate(self, stocks: List[Dict]) -> List[Dict]:
@@ -234,6 +236,7 @@ class AlertEngine:
             logger.warning("Alert evaluate received non-list stocks; skipping")
             return events
         self._evaluate_closes_cache = None
+        self._evaluate_history_sources: Dict[str, str] = {}
         for alert in self.alerts:
             alert_id = alert.get("id")
             if not isinstance(alert_id, str) or not alert_id.strip():
@@ -280,6 +283,10 @@ class AlertEngine:
                 "timestamp": datetime.utcnow().isoformat(),
                 "condition_type": condition_type,
             }
+            if condition_type in {"rsi_threshold", "compound"}:
+                labels = history_source_labels(self._evaluate_history_sources, triggered_symbols)
+                if labels:
+                    event["history_sources"] = labels
 
             if not self.deliver_event(alert, event):
                 logger.warning(

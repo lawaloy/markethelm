@@ -171,23 +171,42 @@ def _format_symbols(raw: Any) -> str:
     return ", ".join(parts) or "(none)"
 
 
+def format_history_sources(event: Dict[str, Any]) -> str:
+    """``AAPL: saved daily bars, MSFT: provider daily candles`` or '' when absent."""
+    raw = event.get("history_sources")
+    if not isinstance(raw, dict):
+        return ""
+    parts = [
+        f"{_sanitize_header_text(symbol)}: {_sanitize_header_text(label)}"
+        for symbol, label in raw.items()
+        if symbol and label
+    ]
+    return ", ".join(parts)
+
+
 def format_alert_email(event: Dict[str, Any]) -> tuple[str, str]:
     symbols = _format_symbols(event.get("symbols"))
     alert_name = (
         _sanitize_header_text(event.get("alert_name", event.get("alert_id", "alert"))) or "alert"
     )
     subject = f"MarketHelm alert: {alert_name}"
-    body = "\n".join(
+    lines = [
+        f"Alert: {alert_name}",
+        f"ID: {_sanitize_header_text(event.get('alert_id', ''))}",
+        f"Symbols: {symbols}",
+        f"Condition: {_sanitize_header_text(event.get('condition_type', ''))}",
+    ]
+    history = format_history_sources(event)
+    if history:
+        lines.append(f"RSI history: {history}")
+    lines.extend(
         [
-            f"Alert: {alert_name}",
-            f"ID: {_sanitize_header_text(event.get('alert_id', ''))}",
-            f"Symbols: {symbols}",
-            f"Condition: {_sanitize_header_text(event.get('condition_type', ''))}",
             f"Time (UTC): {_sanitize_header_text(event.get('timestamp', ''))}",
             "",
             "— MarketHelm",
         ]
     )
+    body = "\n".join(lines)
     return subject, body
 
 

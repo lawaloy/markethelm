@@ -1,17 +1,31 @@
-"""Load per-symbol close history for technical alert rules.
+"""Load per-symbol close history for technical alert rules (RSI).
 
-Preferred source is the live market-data provider (Finnhub daily candles).
-Durable ``market_bars`` (hosted DB or ``DATA_DIR/market_bars.sqlite``) is the
-local fallback. Legacy ``daily_data_*.csv`` snapshots are no longer read; import
-them with ``scripts/backfill_market_data.py`` first.
+Two sources, tried in order:
+
+1. ``provider_candles``: Finnhub ``stock/candle`` daily bars. Whether a Finnhub
+   plan includes this endpoint is plan-dependent (third-party reports say the
+   free tier does not; check your plan). When Finnhub answers 401/403 or an
+   "access" error, provider candles are switched off for
+   ``CANDLE_ACCESS_DENIED_BACKOFF_SECONDS`` and one WARNING explains why, so
+   every tick does not spend rate-limit budget on a request that cannot work.
+   ``MARKETHELM_PROVIDER_CANDLES=off`` skips the provider entirely.
+2. ``market_bars``: closes MarketHelm saved itself (hosted DB or
+   ``DATA_DIR/market_bars.sqlite``), one per collected session.
+
+The chosen source is reported per symbol (``closes_by_symbol(..., sources=)``)
+so alerts can say which history an RSI value came from. Legacy
+``daily_data_*.csv`` snapshots are no longer read; import them with
+``scripts/backfill_market_data.py`` first.
 """
 
 from __future__ import annotations
 
 import math
 import os
+import threading
+import time
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Sequence
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 import markethelm.storage.market_bars as market_bars
 from markethelm.core.logger import get_logger
@@ -24,6 +38,65 @@ logger = get_logger(__name__)
 # ~90 calendar days covers holidays/weekends while staying within free-tier cost.
 DEFAULT_PROVIDER_LOOKBACK_DAYS = 90
 DEFAULT_PROVIDER_MIN_BARS = 15
+
+SOURCE_PROVIDER_CANDLES = "provider_candles"
+SOURCE_MARKET_BARS = "market_bars"
+SOURCE_NONE = "none"
+SOURCE_LABELS = {
+    SOURCE_PROVIDER_CANDLES: "provider daily candles",
+    SOURCE_MARKET_BARS: "saved daily bars",
+    SOURCE_NONE: "no history",
+}
+
+PROVIDER_CANDLES_ENV = "MARKETHELM_PROVIDER_CANDLES"
+_PROVIDER_CANDLES_OFF = {"off", "0", "false", "no", "disabled"}
+CANDLE_ACCESS_DENIED_BACKOFF_SECONDS = 6 * 60 * 60
+
+_candle_state_lock = threading.Lock()
+_candle_access_denied_until = 0.0
+
+
+def provider_candles_enabled() -> bool:
+    """False when disabled by env or while a recent access denial is backing off."""
+    mode = (os.getenv(PROVIDER_CANDLES_ENV) or "auto").strip().lower()
+    if mode in _PROVIDER_CANDLES_OFF:
+        return False
+    with _candle_state_lock:
+        return time.monotonic() >= _candle_access_denied_until
+
+
+def reset_provider_candle_access() -> None:
+    """Forget a recorded access denial (tests, or after a plan upgrade)."""
+    global _candle_access_denied_until
+    with _candle_state_lock:
+        _candle_access_denied_until = 0.0
+
+
+def _is_access_denied(exc: BaseException) -> bool:
+    response = getattr(exc, "response", None)
+    if getattr(response, "status_code", None) in (401, 403):
+        return True
+    text = str(exc).lower()
+    return "access" in text and any(
+        phrase in text for phrase in ("don't have", "do not have", "denied", "not allowed")
+    )
+
+
+def _record_candle_access_denied(ticker: str, exc: BaseException) -> None:
+    global _candle_access_denied_until
+    with _candle_state_lock:
+        already_denied = time.monotonic() < _candle_access_denied_until
+        _candle_access_denied_until = time.monotonic() + CANDLE_ACCESS_DENIED_BACKOFF_SECONDS
+    if not already_denied:
+        logger.warning(
+            "Finnhub denied stock/candle access (%s: %s). Your plan may not include "
+            "daily candles; RSI uses saved market_bars closes for the next %d hours. "
+            "Set %s=off to stop trying.",
+            ticker,
+            exc,
+            CANDLE_ACCESS_DENIED_BACKOFF_SECONDS // 3600,
+            PROVIDER_CANDLES_ENV,
+        )
 
 
 def resolve_market_data_dir(data_dir: Optional[str | Path] = None) -> Path:
@@ -89,7 +162,7 @@ def load_symbol_closes_from_provider(
 ) -> List[float]:
     """Fetch daily closes from Finnhub candles. Empty list on any soft failure."""
     ticker = normalize_ticker(symbol)
-    if not ticker:
+    if not ticker or not provider_candles_enabled():
         return []
     try:
         lookback = int(days)
@@ -103,7 +176,10 @@ def load_symbol_closes_from_provider(
             client = FinnhubClient()
         payload = client.get_candle_data(ticker, resolution="D", days=lookback)
     except (OSError, ValueError) as exc:
-        logger.info("Provider candle history unavailable for %s: %s", ticker, exc)
+        if _is_access_denied(exc):
+            _record_candle_access_denied(ticker, exc)
+        else:
+            logger.info("Provider candle history unavailable for %s: %s", ticker, exc)
         return []
 
     closes = closes_from_candle_payload(payload)
@@ -176,30 +252,33 @@ def load_symbol_closes_from_local(
     return load_symbol_closes_from_market_bars(symbol, data_dir=data_dir, max_dates=max_files)
 
 
-def load_symbol_closes(
+def load_symbol_closes_with_source(
     symbol: str,
     *,
     data_dir: Optional[str | Path] = None,
     max_files: int = 120,
     prefer_provider: bool = True,
     client=None,
-) -> List[float]:
+) -> Tuple[List[float], str]:
     """
-    Chronological closes for technical rules.
+    Chronological closes for technical rules plus the source they came from.
 
-    Tries the live provider first (when ``prefer_provider``), then durable
-    ``market_bars``. Returns an empty list when neither has data.
+    Tries provider candles first (when ``prefer_provider`` and not disabled or
+    backing off), then durable ``market_bars``. The source is one of
+    ``SOURCE_PROVIDER_CANDLES``, ``SOURCE_MARKET_BARS`` or ``SOURCE_NONE``.
     """
-    if prefer_provider:
+    if prefer_provider and provider_candles_enabled():
         provider_closes = load_symbol_closes_from_provider(symbol, client=client)
         if len(provider_closes) >= DEFAULT_PROVIDER_MIN_BARS:
-            return provider_closes
+            return provider_closes, SOURCE_PROVIDER_CANDLES
         if provider_closes:
             # Partial provider series — still prefer it when longer than local.
             local_closes = load_symbol_closes_from_local(
                 symbol, data_dir=data_dir, max_files=max_files
             )
-            return provider_closes if len(provider_closes) >= len(local_closes) else local_closes
+            if len(provider_closes) >= len(local_closes):
+                return provider_closes, SOURCE_PROVIDER_CANDLES
+            return local_closes, SOURCE_MARKET_BARS
 
     local_closes = load_symbol_closes_from_local(symbol, data_dir=data_dir, max_files=max_files)
     if not local_closes:
@@ -208,7 +287,28 @@ def load_symbol_closes(
             "RSI rules for this symbol cannot trigger until quotes are fetched.",
             symbol,
         )
-    return local_closes
+        return [], SOURCE_NONE
+    logger.debug("RSI history for %s from market_bars (%d closes)", symbol, len(local_closes))
+    return local_closes, SOURCE_MARKET_BARS
+
+
+def load_symbol_closes(
+    symbol: str,
+    *,
+    data_dir: Optional[str | Path] = None,
+    max_files: int = 120,
+    prefer_provider: bool = True,
+    client=None,
+) -> List[float]:
+    """Chronological closes for technical rules (see ``load_symbol_closes_with_source``)."""
+    closes, _source = load_symbol_closes_with_source(
+        symbol,
+        data_dir=data_dir,
+        max_files=max_files,
+        prefer_provider=prefer_provider,
+        client=client,
+    )
+    return closes
 
 
 def merge_latest_close(
@@ -245,8 +345,12 @@ def closes_by_symbol(
     data_dir: Optional[str | Path] = None,
     prefer_provider: bool = True,
     client=None,
+    sources: Optional[Dict[str, str]] = None,
 ) -> Dict[str, List[float]]:
-    """Load history with one shared provider client and overlay snapshot closes."""
+    """Load history with one shared provider client and overlay snapshot closes.
+
+    When ``sources`` is a dict it is filled with each symbol's history source.
+    """
     latest_by_symbol: Dict[str, float] = {}
     for stock in stocks:
         if not isinstance(stock, dict):
@@ -263,17 +367,32 @@ def closes_by_symbol(
         ticker = normalize_ticker(raw_symbol)
         if not ticker or ticker in result:
             continue
+        if prefer_provider and not provider_candles_enabled():
+            prefer_provider = False
         if prefer_provider and client is None:
             try:
                 client = FinnhubClient()
             except (OSError, ValueError) as exc:
                 logger.info("Provider candle history unavailable: %s", exc)
                 prefer_provider = False
-        history = load_symbol_closes(
+        history, source = load_symbol_closes_with_source(
             ticker,
             data_dir=data_dir,
             prefer_provider=prefer_provider,
             client=client,
         )
         result[ticker] = merge_latest_close(history, latest_by_symbol.get(ticker))
+        if sources is not None:
+            sources[ticker] = source
     return result
+
+
+def history_source_labels(sources: Dict[str, str], symbols: Iterable[str]) -> Dict[str, str]:
+    """Human-readable history source for each triggered symbol that has one."""
+    labels: Dict[str, str] = {}
+    for symbol in symbols:
+        ticker = normalize_ticker(symbol)
+        source = sources.get(ticker) if ticker else None
+        if source:
+            labels[ticker] = SOURCE_LABELS.get(source, source)
+    return labels

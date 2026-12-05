@@ -146,7 +146,8 @@ multiple workers can process user rules without sharing in-memory tenant state.
 
 Current channels are log, SMTP/SendGrid/Mailgun email, and generic/Slack/Discord webhooks. Supported
 conditions are price thresholds, RSI thresholds, shallow AND/OR compounds of those
-leaves (plus screening match), with history loaded from provider candles, then durable `market_bars`. Patterns,
+leaves (plus screening match), with history loaded from provider candles, then durable `market_bars`
+(see [RSI close history](CONFIGURATION.md#rsi-close-history)). Patterns,
 nested compounds, SMS, push, and cloud queue-provider adapters
 are not implemented.
 

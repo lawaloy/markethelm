@@ -8,7 +8,7 @@ from typing import Any, Dict
 
 from markethelm.alerts.alert_engine import AlertEngine
 from markethelm.alerts.alert_rules import evaluate_compound, evaluate_leaf_symbols
-from markethelm.alerts.price_history import closes_by_symbol
+from markethelm.alerts.price_history import closes_by_symbol, history_source_labels
 from markethelm.alerts.user_alert_storage import UserAlertStorage
 from markethelm.core.logger import get_logger
 from markethelm.storage.alert_jobs import (
@@ -124,11 +124,12 @@ def _process_evaluate_symbol(job: Dict[str, Any]) -> None:
             "compound",
         }:
             continue
+        sources: Dict[str, str] = {}
         try:
             if watch["condition_type"] == "price_threshold":
                 matched_symbols = evaluate_leaf_symbols(condition, [stock])
             elif watch["condition_type"] == "rsi_threshold":
-                history = closes_by_symbol([symbol], [stock])
+                history = closes_by_symbol([symbol], [stock], sources=sources)
                 matched_symbols = evaluate_leaf_symbols(
                     condition, [stock], closes_by_symbol=history
                 )
@@ -140,7 +141,7 @@ def _process_evaluate_symbol(job: Dict[str, Any]) -> None:
                     for leaf in leaves:
                         if isinstance(leaf, dict) and leaf.get("type") == "rsi_threshold":
                             needed.append(symbol)
-                history = closes_by_symbol(needed or [], [stock])
+                history = closes_by_symbol(needed or [], [stock], sources=sources)
                 matched_symbols = evaluate_compound(condition, [stock], closes_by_symbol=history)
         except (TypeError, ValueError, AttributeError) as exc:
             logger.warning(
@@ -162,6 +163,9 @@ def _process_evaluate_symbol(job: Dict[str, Any]) -> None:
             "condition_type": watch["condition_type"],
             "user_id": user_id,
         }
+        labels = history_source_labels(sources, matched_symbols)
+        if labels:
+            event["history_sources"] = labels
         enqueue_job(
             JOB_DELIVER,
             {

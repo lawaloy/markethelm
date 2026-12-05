@@ -16,6 +16,7 @@ import markethelm.storage.database as database
 
 from ...core.logger import get_logger
 from .delivery_retry import DeliveryAttempt, deliver_with_retry, is_retriable_http_status
+from .email_delivery import format_history_sources
 
 logger = get_logger(__name__)
 
@@ -192,17 +193,22 @@ class WebhookNotifier:
         test_label = " (test)" if event.get("test") else ""
         condition = event.get("condition_type", "")
         timestamp = event.get("timestamp", "")
+        history = format_history_sources(event)
         if markdown == "discord":
+            history_line = f"**RSI history:** {history}\n" if history else ""
             return (
                 f"**MarketHelm alert{test_label}:** {alert_name}\n"
                 f"**Symbols:** {symbols}\n"
                 f"**Condition:** {condition}\n"
+                f"{history_line}"
                 f"**Time (UTC):** {timestamp}"
             )
+        history_line = f"*RSI history:* {history}\n" if history else ""
         return (
             f"*MarketHelm alert{test_label}:* {alert_name}\n"
             f"*Symbols:* {symbols}\n"
             f"*Condition:* {condition}\n"
+            f"{history_line}"
             f"*Time (UTC):* {timestamp}"
         )
 
