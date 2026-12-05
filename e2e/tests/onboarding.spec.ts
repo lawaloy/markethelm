@@ -17,6 +17,7 @@ function onboardingStatus(step: Step, overrides: Record<string, unknown> = {}) {
         done: keyConfigured,
         provider: 'finnhub',
         key_configured: keyConfigured,
+        key_rejected: false,
         can_configure: true,
       },
       first_collection: {

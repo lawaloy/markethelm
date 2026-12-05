@@ -65,6 +65,7 @@ function DataSourceStep({
   onReload: Props['onReload'];
 }) {
   const step = status.steps.data_source;
+  const keyWorks = step.key_configured && !step.key_rejected;
   const [apiKey, setApiKey] = useState('');
   const [busy, setBusy] = useState(false);
   const [check, setCheck] = useState<DataSourceCheck | null>(null);
@@ -99,7 +100,12 @@ function DataSourceStep({
         </a>
         .
       </p>
-      {step.key_configured ? (
+      {step.key_rejected && (
+        <p className="font-semibold text-red-700 dark:text-red-300">
+          Finnhub rejected the saved key. Enter a new one.
+        </p>
+      )}
+      {keyWorks ? (
         <p className="font-semibold text-emerald-700 dark:text-emerald-300">
           A Finnhub key is configured.
         </p>
@@ -133,12 +139,12 @@ function DataSourceStep({
           <code>FINNHUB_API_KEY</code> on the server.
         </p>
       )}
-      {step.can_configure && !step.key_configured && (
+      {step.can_configure && !keyWorks && (
         <p className="text-xs text-slate-500 dark:text-slate-400">
           The key is saved to <code>~/.markethelm/.env</code> on this computer.
         </p>
       )}
-      {step.key_configured && (
+      {keyWorks && (
         <button
           type="button"
           className={secondaryButtonClass}

@@ -372,6 +372,7 @@ export interface OnboardingStatus {
       done: boolean;
       provider: string;
       key_configured: boolean;
+      key_rejected: boolean;
       can_configure: boolean;
     };
     first_collection: {

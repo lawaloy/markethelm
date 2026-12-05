@@ -28,7 +28,13 @@ function onboarding(show: boolean, dismissed = false): OnboardingStatus {
     completed: false,
     current_step: 'data_source',
     steps: {
-      data_source: { done: false, provider: 'finnhub', key_configured: false, can_configure: true },
+      data_source: {
+        done: false,
+        provider: 'finnhub',
+        key_configured: false,
+        key_rejected: false,
+        can_configure: true,
+      },
       first_collection: { done: false, latest_date: null, needs_fetch: true, refresh: {} },
       first_watch: { done: false, active_watches: 0 },
     },
