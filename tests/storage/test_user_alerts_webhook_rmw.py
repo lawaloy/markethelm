@@ -7,9 +7,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from src.storage.database import init_database
-from src.storage.user_alerts import load_user_alerts_config, save_user_alerts_config
-from src.storage.users import create_user
+from markethelm.storage.database import init_database
+from markethelm.storage.user_alerts import load_user_alerts_config, save_user_alerts_config
+from markethelm.storage.users import create_user
 
 SECRET = "https://hooks.example/user/secret-token"
 NEW = "https://hooks.example/user/rotated-token"

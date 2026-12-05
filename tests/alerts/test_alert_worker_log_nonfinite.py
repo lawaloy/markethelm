@@ -4,8 +4,8 @@ import logging
 
 import pytest
 
-from src.alerts import alert_worker
-from src.alerts.alert_worker import _coerce_triggered_count, log_check_result
+from markethelm.alerts import alert_worker
+from markethelm.alerts.alert_worker import _coerce_triggered_count, log_check_result
 
 
 @pytest.mark.parametrize(

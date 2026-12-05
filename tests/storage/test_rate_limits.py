@@ -5,8 +5,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from src.storage.database import get_connection, init_database
-from src.storage.rate_limits import consume_rate_limit
+from markethelm.storage.database import get_connection, init_database
+from markethelm.storage.rate_limits import consume_rate_limit
 
 
 @pytest.fixture()

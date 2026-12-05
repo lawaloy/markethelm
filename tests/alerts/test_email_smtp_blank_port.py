@@ -8,8 +8,8 @@ returns None — alert email is dropped. The strip-empty check must fall back to
 
 from unittest.mock import patch
 
-from src.alerts.notifiers.email_delivery import build_smtp_backend
-from src.alerts.notifiers.email_notifier import EmailNotifier
+from markethelm.alerts.notifiers.email_delivery import build_smtp_backend
+from markethelm.alerts.notifiers.email_notifier import EmailNotifier
 
 _SMTP = {
     "SMTP_HOST": "smtp.example.com",

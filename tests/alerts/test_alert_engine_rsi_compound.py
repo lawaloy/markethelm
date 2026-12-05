@@ -2,7 +2,7 @@
 
 from unittest.mock import MagicMock, patch
 
-from src.alerts.alert_engine import AlertEngine
+from markethelm.alerts.alert_engine import AlertEngine
 
 
 def _falling_closes(n: int = 20, start: float = 100.0) -> list[float]:
@@ -27,7 +27,7 @@ def test_engine_triggers_rsi_threshold_with_history():
     }
     engine = AlertEngine([alert], storage=storage)
     with patch(
-        "src.alerts.alert_engine.closes_by_symbol",
+        "markethelm.alerts.alert_engine.closes_by_symbol",
         return_value={"AAPL": _falling_closes()},
     ):
         events = engine.evaluate([{"symbol": "AAPL", "close": 80.0}])
@@ -68,7 +68,7 @@ def test_engine_triggers_compound_and():
     }
     engine = AlertEngine([alert], storage=storage)
     with patch(
-        "src.alerts.alert_engine.closes_by_symbol",
+        "markethelm.alerts.alert_engine.closes_by_symbol",
         return_value={"AAPL": _falling_closes()},
     ):
         events = engine.evaluate([{"symbol": "AAPL", "close": 140.0}])
@@ -107,7 +107,7 @@ def test_evaluate_loads_rsi_history_once_per_tick():
     ]
 
     with patch(
-        "src.alerts.alert_engine.closes_by_symbol",
+        "markethelm.alerts.alert_engine.closes_by_symbol",
         return_value=history,
     ) as mock_closes:
         first = engine.evaluate(stocks)

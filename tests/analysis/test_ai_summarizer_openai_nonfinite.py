@@ -2,7 +2,7 @@
 
 from unittest.mock import patch
 
-from src.analysis.ai_summarizer import AISummarizer
+from markethelm.analysis.ai_summarizer import AISummarizer
 
 
 def test_openai_prompt_coerces_nonfinite_rollups(monkeypatch) -> None:
@@ -52,7 +52,7 @@ def test_openai_prompt_coerces_nonfinite_rollups(monkeypatch) -> None:
             self.chat = type("Chat", (), {"completions": FakeCompletions()})()
 
     openai_mod = type("openai", (), {"OpenAI": FakeClient})()
-    with patch("src.analysis.ai_summarizer.OpenAI", openai_mod.OpenAI):
+    with patch("markethelm.analysis.ai_summarizer.OpenAI", openai_mod.OpenAI):
         result = summarizer.generate_summary(analysis, exchange)
 
     assert result == "Markets were mixed."

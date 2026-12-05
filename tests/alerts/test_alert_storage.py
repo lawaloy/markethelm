@@ -1,6 +1,6 @@
 """Tests for alert history storage."""
 
-from src.alerts.alert_storage import AlertStorage
+from markethelm.alerts.alert_storage import AlertStorage
 
 
 def test_load_corrupt_history_returns_empty(tmp_path):

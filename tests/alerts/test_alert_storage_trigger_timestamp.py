@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from src.alerts.alert_engine import AlertEngine
-from src.alerts.alert_storage import AlertStorage
+from markethelm.alerts.alert_engine import AlertEngine
+from markethelm.alerts.alert_storage import AlertStorage
 
 
 @pytest.mark.parametrize(

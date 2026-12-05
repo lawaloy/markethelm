@@ -5,7 +5,8 @@ from unittest.mock import MagicMock, patch
 import pytest
 import requests
 
-from src.alerts.notifiers.webhook_notifier import WebhookNotifier
+from markethelm.alerts.notifiers.email_delivery import ALERT_DISCLAIMER
+from markethelm.alerts.notifiers.webhook_notifier import WebhookNotifier
 
 
 def test_from_alert_returns_none_without_url() -> None:
@@ -59,7 +60,7 @@ def test_from_alert_ignores_env_webhook_in_database_mode(monkeypatch) -> None:
     assert WebhookNotifier.from_alert({"id": "a1", "notifications": ["webhook"]}) is None
 
 
-@patch("src.alerts.notifiers.webhook_notifier.requests.post")
+@patch("markethelm.alerts.notifiers.webhook_notifier.requests.post")
 def test_send_posts_json(mock_post: MagicMock) -> None:
     mock_post.return_value.status_code = 200
     notifier = WebhookNotifier("https://example.com/hook")
@@ -98,7 +99,7 @@ def test_from_alert_uses_env_payload_format() -> None:
     assert notifier._payload_format == "slack"
 
 
-@patch("src.alerts.notifiers.webhook_notifier.requests.post")
+@patch("markethelm.alerts.notifiers.webhook_notifier.requests.post")
 def test_send_posts_slack_payload(mock_post: MagicMock) -> None:
     mock_post.return_value.status_code = 200
     notifier = WebhookNotifier("https://example.com/hook", payload_format="slack")
@@ -125,7 +126,8 @@ def test_build_payload_discord_format() -> None:
             "**MarketHelm alert (test):** Drop\n"
             "**Symbols:** AAPL\n"
             "**Condition:** price_threshold\n"
-            "**Time (UTC):** 2026-05-21T12:00:00"
+            "**Time (UTC):** 2026-05-21T12:00:00\n"
+            f"_{ALERT_DISCLAIMER}_"
         )
     }
 
@@ -144,7 +146,8 @@ def test_build_payload_odd_fields_use_safe_fallbacks() -> None:
         "**MarketHelm alert:** rule-42\n"
         "**Symbols:** (none)\n"
         "**Condition:** price_threshold\n"
-        "**Time (UTC):** 2026-05-21T12:00:00"
+        "**Time (UTC):** 2026-05-21T12:00:00\n"
+        f"_{ALERT_DISCLAIMER}_"
     )
 
     json_notifier = WebhookNotifier("https://example.com/hook", payload_format="json")
@@ -162,7 +165,7 @@ def test_from_alert_falls_back_to_discord_env_url() -> None:
     assert n._url == "https://discord.com/api/webhooks/x/y"
 
 
-@patch("src.alerts.notifiers.webhook_notifier.requests.post")
+@patch("markethelm.alerts.notifiers.webhook_notifier.requests.post")
 def test_send_posts_discord_payload(mock_post: MagicMock) -> None:
     mock_post.return_value.status_code = 204
     notifier = WebhookNotifier("https://discord.com/api/webhooks/x/y", payload_format="discord")
@@ -173,28 +176,28 @@ def test_send_posts_discord_payload(mock_post: MagicMock) -> None:
     assert "AAPL" in payload["content"]
 
 
-@patch("src.alerts.notifiers.webhook_notifier.requests.post")
+@patch("markethelm.alerts.notifiers.webhook_notifier.requests.post")
 def test_send_logs_on_http_error(mock_post: MagicMock) -> None:
     mock_post.return_value.status_code = 500
     mock_post.return_value.text = "err"
     notifier = WebhookNotifier("https://example.com/hook")
-    with patch("src.alerts.notifiers.delivery_retry.time.sleep"):
+    with patch("markethelm.alerts.notifiers.delivery_retry.time.sleep"):
         assert notifier.send({"alert_id": "x"}) is False
     assert mock_post.call_count == 3
 
 
-@patch("src.alerts.notifiers.webhook_notifier.requests.post")
+@patch("markethelm.alerts.notifiers.webhook_notifier.requests.post")
 def test_send_retries_then_succeeds(mock_post: MagicMock) -> None:
     failing = MagicMock(status_code=503, text="busy")
     success = MagicMock(status_code=200, text="")
     mock_post.side_effect = [failing, success]
     notifier = WebhookNotifier("https://example.com/hook")
-    with patch("src.alerts.notifiers.delivery_retry.time.sleep"):
+    with patch("markethelm.alerts.notifiers.delivery_retry.time.sleep"):
         assert notifier.send({"alert_id": "x"}) is True
     assert mock_post.call_count == 2
 
 
-@patch("src.alerts.notifiers.webhook_notifier.requests.post")
+@patch("markethelm.alerts.notifiers.webhook_notifier.requests.post")
 def test_send_does_not_retry_client_error(mock_post: MagicMock) -> None:
     mock_post.return_value.status_code = 403
     mock_post.return_value.text = "forbidden"
@@ -204,7 +207,7 @@ def test_send_does_not_retry_client_error(mock_post: MagicMock) -> None:
 
 
 @pytest.mark.parametrize("status", [301, 302, 307, 308])
-@patch("src.alerts.notifiers.webhook_notifier.requests.post")
+@patch("markethelm.alerts.notifiers.webhook_notifier.requests.post")
 def test_send_treats_redirect_as_failed_delivery(mock_post: MagicMock, status: int) -> None:
     mock_post.return_value.status_code = status
     mock_post.return_value.text = "moved"
@@ -213,10 +216,10 @@ def test_send_treats_redirect_as_failed_delivery(mock_post: MagicMock, status: i
     mock_post.assert_called_once()
 
 
-@patch("src.alerts.notifiers.webhook_notifier.requests.post")
+@patch("markethelm.alerts.notifiers.webhook_notifier.requests.post")
 def test_send_returns_false_on_request_error(mock_post: MagicMock) -> None:
     mock_post.side_effect = requests.RequestException("timeout")
     notifier = WebhookNotifier("https://example.com/hook")
-    with patch("src.alerts.notifiers.delivery_retry.time.sleep"):
+    with patch("markethelm.alerts.notifiers.delivery_retry.time.sleep"):
         assert notifier.send({"alert_id": "x"}) is False
     assert mock_post.call_count == 3

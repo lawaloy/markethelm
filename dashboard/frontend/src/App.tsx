@@ -9,6 +9,7 @@ import {
 import { ThemeProvider } from './contexts/ThemeContext';
 import { AuthProvider } from './contexts/AuthContext';
 import Header from './components/layout/Header';
+import DisclaimerFooter from './components/layout/DisclaimerFooter';
 import RequireAuth from './components/auth/RequireAuth';
 import Dashboard from './pages/Dashboard';
 import HistoricalTrends from './pages/HistoricalTrends';
@@ -185,6 +186,7 @@ function App() {
                   }
                 />
               </Routes>
+              <DisclaimerFooter />
             </div>
           </div>
         </BrowserRouter>

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from src.alerts.alert_paths import update_user_env_vars
+from markethelm.alerts.alert_paths import update_user_env_vars
 
 
 def test_update_user_env_vars_rejects_newline_in_value(tmp_path: Path, monkeypatch) -> None:
@@ -14,7 +14,7 @@ def test_update_user_env_vars_rejects_newline_in_value(tmp_path: Path, monkeypat
     env_file = user_dir / ".env"
     user_dir.mkdir()
     env_file.write_text("SHARED_KEEP=1\n", encoding="utf-8")
-    monkeypatch.setattr("src.alerts.alert_paths.user_config_dir", lambda: user_dir)
+    monkeypatch.setattr("markethelm.alerts.alert_paths.user_config_dir", lambda: user_dir)
 
     with pytest.raises(ValueError, match="CR/LF"):
         update_user_env_vars(
@@ -33,7 +33,7 @@ def test_update_user_env_vars_rejects_crlf_in_key(tmp_path: Path, monkeypatch) -
     env_file = user_dir / ".env"
     user_dir.mkdir()
     env_file.write_text("SHARED_KEEP=1\n", encoding="utf-8")
-    monkeypatch.setattr("src.alerts.alert_paths.user_config_dir", lambda: user_dir)
+    monkeypatch.setattr("markethelm.alerts.alert_paths.user_config_dir", lambda: user_dir)
 
     with pytest.raises(ValueError, match="CR/LF"):
         update_user_env_vars({"BAD\nKEY": "value"})
@@ -45,7 +45,7 @@ def test_update_user_env_vars_accepts_safe_webhook(tmp_path: Path, monkeypatch) 
     user_dir = tmp_path / ".markethelm"
     env_file = user_dir / ".env"
     user_dir.mkdir()
-    monkeypatch.setattr("src.alerts.alert_paths.user_config_dir", lambda: user_dir)
+    monkeypatch.setattr("markethelm.alerts.alert_paths.user_config_dir", lambda: user_dir)
 
     update_user_env_vars({"DISCORD_WEBHOOK_URL": "https://discord.com/api/webhooks/secret/token"})
 

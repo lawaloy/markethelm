@@ -2,7 +2,7 @@
 
 import math
 
-from src.analysis.analyzer import StockAnalyzer
+from markethelm.analysis.analyzer import StockAnalyzer
 
 
 def test_analyze_daily_data_missing_ranking_columns_returns_zeroed_summary():

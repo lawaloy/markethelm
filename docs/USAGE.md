@@ -37,7 +37,7 @@ This runs the CLI interface which:
 <summary><b>Option 2: Direct CLI module</b></summary>
 
 ```bash
-python -m src.cli.commands
+python -m markethelm.cli.commands
 ```
 
 Same as Option 1, invoked as a module.
@@ -192,7 +192,7 @@ a concurrent refresh from producing a report/manifest mismatch.
 <summary><b>Option 3: Direct workflow (programmatic)</b></summary>
 
 ```bash
-python -m src.workflows.tracker
+python -m markethelm.workflows.tracker
 ```
 
 Runs the core workflow and returns structured JSON. Useful for:
@@ -208,7 +208,7 @@ Runs the core workflow and returns structured JSON. Useful for:
 <summary><b>Option 4: Programmatic import</b></summary>
 
 ```python
-from src.workflows.tracker import StockTrackerWorkflow
+from markethelm.workflows.tracker import StockTrackerWorkflow
 
 workflow = StockTrackerWorkflow()
 result = workflow.run(use_screener=True)

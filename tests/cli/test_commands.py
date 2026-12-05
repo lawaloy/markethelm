@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.cli.commands import main
+from markethelm.cli.commands import main
 
 
 @pytest.mark.parametrize(
@@ -27,8 +27,8 @@ def test_main_forwards_flags_to_workflow(argv, include_profile, use_screener, to
     workflow = MagicMock()
     workflow.run.return_value = {"success": True, "analysis": {}, "metadata": {}}
 
-    with patch("src.cli.commands.StockTrackerWorkflow", return_value=workflow) as ctor:
-        with patch("src.cli.commands.display_results") as display:
+    with patch("markethelm.cli.commands.StockTrackerWorkflow", return_value=workflow) as ctor:
+        with patch("markethelm.cli.commands.display_results") as display:
             result = main()
 
     ctor.assert_called_once_with(include_profile=include_profile)
@@ -42,8 +42,8 @@ def test_main_returns_failure_when_daily_workflow_fails(monkeypatch):
     workflow = MagicMock()
     workflow.run.return_value = {"success": False, "error": "No data fetched"}
 
-    with patch("src.cli.commands.StockTrackerWorkflow", return_value=workflow):
-        with patch("src.cli.commands.display_results") as display:
+    with patch("markethelm.cli.commands.StockTrackerWorkflow", return_value=workflow):
+        with patch("markethelm.cli.commands.display_results") as display:
             result = main()
 
     assert result == 1
@@ -57,8 +57,8 @@ def test_main_dispatches_alerts_subcommand_without_daily_workflow(monkeypatch):
         ["markethelm", "alerts", "run", "--loop", "--interval", "120"],
     )
 
-    with patch("src.cli.alerts_commands.main") as alerts_main:
-        with patch("src.cli.commands.StockTrackerWorkflow") as ctor:
+    with patch("markethelm.cli.alerts_commands.main") as alerts_main:
+        with patch("markethelm.cli.commands.StockTrackerWorkflow") as ctor:
             main()
 
     alerts_main.assert_called_once_with(["run", "--loop", "--interval", "120"])
@@ -68,8 +68,8 @@ def test_main_dispatches_alerts_subcommand_without_daily_workflow(monkeypatch):
 def test_main_dispatches_backtest_subcommand_without_daily_workflow(monkeypatch):
     monkeypatch.setattr("sys.argv", ["markethelm", "backtest", "--days", "30"])
 
-    with patch("src.cli.backtest_commands.main", return_value=0) as backtest_main:
-        with patch("src.cli.commands.StockTrackerWorkflow") as ctor:
+    with patch("markethelm.cli.backtest_commands.main", return_value=0) as backtest_main:
+        with patch("markethelm.cli.commands.StockTrackerWorkflow") as ctor:
             with pytest.raises(SystemExit, match="0"):
                 main()
 

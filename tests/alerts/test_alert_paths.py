@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from src.alerts.alert_paths import (
+from markethelm.alerts.alert_paths import (
     apply_alert_defaults,
     dedupe_alerts_config,
     init_user_alerts_config,
@@ -50,7 +50,7 @@ def test_resolve_alerts_config_path_precedence(monkeypatch, tmp_path: Path) -> N
     repo_config.mkdir(parents=True)
     repo_path = repo_config / "alerts.json"
     repo_path.write_text('{"alerts": [{"id": "repo"}]}', encoding="utf-8")
-    monkeypatch.setattr("src.alerts.alert_paths._REPO_ROOT", repo_root)
+    monkeypatch.setattr("markethelm.alerts.alert_paths._REPO_ROOT", repo_root)
 
     env_path = tmp_path / "env-alerts.json"
     env_path.write_text('{"alerts": [{"id": "env"}]}', encoding="utf-8")
@@ -71,8 +71,8 @@ def test_init_user_alerts_config_creates_file(monkeypatch, tmp_path: Path) -> No
     example = tmp_path / "alerts.example.json"
     example.write_text('{"alerts": []}', encoding="utf-8")
     user_dir = tmp_path / "home" / ".markethelm"
-    monkeypatch.setattr("src.alerts.alert_paths.bundled_example_path", lambda: example)
-    monkeypatch.setattr("src.alerts.alert_paths.user_config_dir", lambda: user_dir)
+    monkeypatch.setattr("markethelm.alerts.alert_paths.bundled_example_path", lambda: example)
+    monkeypatch.setattr("markethelm.alerts.alert_paths.user_config_dir", lambda: user_dir)
 
     dest = init_user_alerts_config()
     assert dest == user_dir / "alerts.json"
@@ -336,7 +336,7 @@ def test_update_user_env_vars_replaces_webhook_values_without_dropping_other_set
         ),
         encoding="utf-8",
     )
-    monkeypatch.setattr("src.alerts.alert_paths.user_config_dir", lambda: user_dir)
+    monkeypatch.setattr("markethelm.alerts.alert_paths.user_config_dir", lambda: user_dir)
 
     update_user_env_vars(
         {
@@ -368,7 +368,7 @@ def test_update_user_env_vars_empty_value_deletes_key(tmp_path: Path, monkeypatc
         ),
         encoding="utf-8",
     )
-    monkeypatch.setattr("src.alerts.alert_paths.user_config_dir", lambda: user_dir)
+    monkeypatch.setattr("markethelm.alerts.alert_paths.user_config_dir", lambda: user_dir)
 
     update_user_env_vars({"DISCORD_WEBHOOK_URL": ""})
 

@@ -2,7 +2,7 @@
 
 import json
 
-from src.analysis.analyzer import StockAnalyzer
+from markethelm.analysis.analyzer import StockAnalyzer
 
 
 def test_compare_exchanges_skips_sentinel_and_nonfinite_keys():

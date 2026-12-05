@@ -2,11 +2,11 @@
 
 from unittest.mock import MagicMock, patch
 
-from src.services.data_fetcher import StockDataFetcher
+from markethelm.services.data_fetcher import StockDataFetcher
 
 
-@patch("src.services.data_fetcher.get_indices_to_track", return_value=["S&P 500"])
-@patch("src.services.data_fetcher.IndexFetcher")
+@patch("markethelm.services.data_fetcher.get_indices_to_track", return_value=["S&P 500"])
+@patch("markethelm.services.data_fetcher.IndexFetcher")
 def test_fetch_all_indices_skips_when_max_symbols_non_positive(
     mock_index_fetcher_cls, _mock_indices, monkeypatch
 ):
@@ -24,7 +24,7 @@ def test_fetch_all_indices_skips_when_max_symbols_non_positive(
 
     monkeypatch.setattr(fetcher, "fetch_symbol_data", fake_fetch)
     monkeypatch.setenv("STOCK_FETCH_MAX_WORKERS", "1")
-    monkeypatch.setattr("src.services.data_fetcher.time.sleep", lambda _seconds: None)
+    monkeypatch.setattr("markethelm.services.data_fetcher.time.sleep", lambda _seconds: None)
 
     for bad_limit in (0, -3):
         fetched.clear()
@@ -33,8 +33,8 @@ def test_fetch_all_indices_skips_when_max_symbols_non_positive(
         assert result == {}
 
 
-@patch("src.services.data_fetcher.get_indices_to_track", return_value=["S&P 500"])
-@patch("src.services.data_fetcher.IndexFetcher")
+@patch("markethelm.services.data_fetcher.get_indices_to_track", return_value=["S&P 500"])
+@patch("markethelm.services.data_fetcher.IndexFetcher")
 def test_fetch_all_indices_skips_when_max_symbols_unparseable(
     mock_index_fetcher_cls, _mock_indices, monkeypatch
 ):
@@ -50,7 +50,7 @@ def test_fetch_all_indices_skips_when_max_symbols_unparseable(
         lambda symbol, **_kwargs: fetched.append(symbol) or {"symbol": symbol},
     )
     monkeypatch.setenv("STOCK_FETCH_MAX_WORKERS", "1")
-    monkeypatch.setattr("src.services.data_fetcher.time.sleep", lambda _seconds: None)
+    monkeypatch.setattr("markethelm.services.data_fetcher.time.sleep", lambda _seconds: None)
 
     result = fetcher.fetch_all_indices(use_screener=False, max_symbols_per_index=float("nan"))
     assert fetched == []

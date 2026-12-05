@@ -1,6 +1,6 @@
 """Postgres adapter must translate qmark placeholders for batch writes."""
 
-from src.storage.database import _PostgresConnection
+from markethelm.storage.database import _PostgresConnection
 
 
 def test_postgresql_executemany_translates_qmark_parameters():

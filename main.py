@@ -2,15 +2,15 @@
 MarketHelm — main entry point (convenience wrapper for the CLI).
 
 This is a convenience wrapper for the CLI interface.
-- CLI presentation: src/cli/commands.py
-- Core workflow logic: src/workflows/tracker.py
+- CLI presentation: markethelm/cli/commands.py
+- Core workflow logic: markethelm/workflows/tracker.py
 
 You can also run directly:
-  python -m src.cli.commands     # CLI interface
-  python -m src.workflows.tracker  # Direct workflow (programmatic)
+  python -m markethelm.cli.commands     # CLI interface
+  python -m markethelm.workflows.tracker  # Direct workflow (programmatic)
 """
 
-from src.cli import commands
+from markethelm.cli import commands
 
 
 def run() -> int:

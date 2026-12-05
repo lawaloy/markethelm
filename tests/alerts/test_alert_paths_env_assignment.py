@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from src.alerts.alert_paths import update_user_env_vars
+from markethelm.alerts.alert_paths import update_user_env_vars
 
 
 def _prepare_env(tmp_path: Path, monkeypatch) -> Path:
@@ -14,7 +14,7 @@ def _prepare_env(tmp_path: Path, monkeypatch) -> Path:
     env_file = user_dir / ".env"
     user_dir.mkdir()
     env_file.write_text("SHARED_KEEP=1\n", encoding="utf-8")
-    monkeypatch.setattr("src.alerts.alert_paths.user_config_dir", lambda: user_dir)
+    monkeypatch.setattr("markethelm.alerts.alert_paths.user_config_dir", lambda: user_dir)
     return env_file
 
 

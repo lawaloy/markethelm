@@ -3,10 +3,11 @@ import axios from 'axios';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { fieldClass } from '../components/alerts/alertsUtils';
 import { useAuth } from '../contexts/AuthContext';
+import { SIGN_UP_ACKNOWLEDGEMENT } from '../utils/disclaimer';
 
 type AuthMode = 'sign-in' | 'sign-up';
 
-/** Matches backend `MAX_PASSWORD_LENGTH` (src/storage/users.py). */
+/** Matches backend `MAX_PASSWORD_LENGTH` (markethelm/storage/users.py). */
 export const MAX_PASSWORD_LENGTH = 128;
 
 /** Only same-app relative paths; reject protocol-relative and external URLs. */
@@ -185,6 +186,12 @@ const SignIn: React.FC = () => {
           {error && (
             <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">
               {error}
+            </p>
+          )}
+
+          {mode === 'sign-up' && (
+            <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
+              {SIGN_UP_ACKNOWLEDGEMENT}
             </p>
           )}
 

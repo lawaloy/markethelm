@@ -4,12 +4,12 @@ from unittest.mock import patch
 
 import pytest
 
-from src.alerts import alert_worker
-from src.storage.alert_jobs import JOB_DELIVER, JOB_EVALUATE_SYMBOL, pending_job_count
-from src.storage.alert_watches import InvalidAlertWatchConfig, sync_watches_from_config
-from src.storage.database import get_connection, init_database
-from src.storage.user_alerts import save_user_alerts_config
-from src.storage.users import create_user
+from markethelm.alerts import alert_worker
+from markethelm.storage.alert_jobs import JOB_DELIVER, JOB_EVALUATE_SYMBOL, pending_job_count
+from markethelm.storage.alert_watches import InvalidAlertWatchConfig, sync_watches_from_config
+from markethelm.storage.database import get_connection, init_database
+from markethelm.storage.user_alerts import save_user_alerts_config
+from markethelm.storage.users import create_user
 
 
 @pytest.fixture
@@ -64,7 +64,7 @@ def test_resolve_interval_seconds_default_without_env(monkeypatch) -> None:
     assert alert_worker.resolve_interval_seconds() == alert_worker.DEFAULT_INTERVAL_SECONDS
 
 
-@patch("src.alerts.alert_worker.run_db_worker_cycle")
+@patch("markethelm.alerts.alert_worker.run_db_worker_cycle")
 def test_run_check_once_uses_db_cycle(mock_db_cycle, monkeypatch) -> None:
     monkeypatch.setenv("MARKETHELM_DATABASE_URL", "sqlite:///tmp/test.db")
     mock_db_cycle.return_value = {
@@ -126,7 +126,7 @@ def test_run_user_check_reports_missing_market_data(db_users) -> None:
     save_user_alerts_config(user_a, _price_watch("aapl-low"))
 
     with patch(
-        "src.alerts.market_snapshot.load_market_snapshot",
+        "markethelm.alerts.market_snapshot.load_market_snapshot",
         return_value=("2026-06-09", {}, []),
     ) as load_snapshot:
         result = alert_worker.run_user_check(user_a)
@@ -147,15 +147,15 @@ def test_run_user_check_only_evaluates_requested_user(db_users) -> None:
     save_user_alerts_config(user_b, _price_watch("aapl-low-b"))
 
     with patch(
-        "src.alerts.market_snapshot.load_market_snapshot",
+        "markethelm.alerts.market_snapshot.load_market_snapshot",
         return_value=(
             "2026-06-09",
             {"AAPL": 150.0},
             [{"symbol": "AAPL", "close": 150.0}],
         ),
     ) as load_snapshot:
-        with patch("src.alerts.alert_engine.LogNotifier.send", return_value=True) as send:
-            with patch("src.alerts.alert_worker.run_db_worker_cycle") as mock_cycle:
+        with patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=True) as send:
+            with patch("markethelm.alerts.alert_worker.run_db_worker_cycle") as mock_cycle:
                 result = alert_worker.run_user_check(user_a)
 
     assert result["triggered"] == 1
@@ -217,7 +217,7 @@ def test_run_user_check_dedupes_and_uppercases_watch_symbols(db_users) -> None:
     )
 
     with patch(
-        "src.alerts.market_snapshot.load_market_snapshot",
+        "markethelm.alerts.market_snapshot.load_market_snapshot",
         return_value=("2026-06-09", {}, []),
     ) as load_snapshot:
         alert_worker.run_user_check(user_a)
@@ -267,14 +267,14 @@ def test_run_user_check_skips_non_dict_conditions(db_users) -> None:
     )
 
     with patch(
-        "src.alerts.market_snapshot.load_market_snapshot",
+        "markethelm.alerts.market_snapshot.load_market_snapshot",
         return_value=(
             "2026-06-09",
             {"AAPL": 150.0},
             [{"symbol": "AAPL", "close": 150.0}],
         ),
     ) as load_snapshot:
-        with patch("src.alerts.alert_engine.LogNotifier.send", return_value=True):
+        with patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=True):
             result = alert_worker.run_user_check(user_a)
 
     assert result["triggered"] == 1
@@ -305,7 +305,7 @@ def test_run_user_check_strips_padded_symbols(db_users) -> None:
     )
 
     with patch(
-        "src.alerts.market_snapshot.load_market_snapshot",
+        "markethelm.alerts.market_snapshot.load_market_snapshot",
         return_value=("2026-06-09", {}, []),
     ) as load_snapshot:
         alert_worker.run_user_check(user_a)
@@ -346,10 +346,10 @@ def test_run_db_worker_cycle_evaluates_snapshot_and_delivers_per_user(db_users) 
     sync_watches_from_config(user_b, _price_watch("aapl-low-b"))
 
     with patch(
-        "src.alerts.alert_orchestrator.load_market_snapshot",
+        "markethelm.alerts.alert_orchestrator.load_market_snapshot",
         return_value=("2026-06-09", {"AAPL": 150.0}, []),
     ) as load_snapshot:
-        with patch("src.alerts.alert_engine.LogNotifier.send", return_value=True) as send:
+        with patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=True) as send:
             result = alert_worker.run_db_worker_cycle("test-worker")
 
     assert result["enqueued"] == 1
@@ -372,7 +372,7 @@ def test_run_db_worker_cycle_evaluates_snapshot_and_delivers_per_user(db_users) 
     ]
 
 
-@patch("src.alerts.alert_worker.run_check_once")
+@patch("markethelm.alerts.alert_worker.run_check_once")
 def test_run_worker_once_logs_trigger(mock_run, caplog) -> None:
     mock_run.return_value = {
         "triggered": 1,
@@ -385,7 +385,7 @@ def test_run_worker_once_logs_trigger(mock_run, caplog) -> None:
     assert "triggered 1 watch" in caplog.text
 
 
-@patch("src.alerts.alert_worker.run_check_once")
+@patch("markethelm.alerts.alert_worker.run_check_once")
 def test_run_worker_once_logs_no_data_message(mock_run, caplog) -> None:
     mock_run.return_value = {
         "triggered": 0,
@@ -397,8 +397,8 @@ def test_run_worker_once_logs_no_data_message(mock_run, caplog) -> None:
     assert "No market data available." in caplog.text
 
 
-@patch("src.alerts.alert_worker.time.sleep")
-@patch("src.alerts.alert_worker.run_worker_once")
+@patch("markethelm.alerts.alert_worker.time.sleep")
+@patch("markethelm.alerts.alert_worker.run_worker_once")
 def test_run_worker_loop_stops_via_callback(mock_once, _mock_sleep, caplog) -> None:
     with caplog.at_level("INFO"):
         alert_worker.run_worker_loop(60, should_stop=lambda: True)
@@ -406,10 +406,10 @@ def test_run_worker_loop_stops_via_callback(mock_once, _mock_sleep, caplog) -> N
     assert "Alert worker stopped" in caplog.text
 
 
-@patch("src.alerts.alert_worker.signal.signal")
-@patch("src.alerts.alert_worker.time.sleep")
-@patch("src.alerts.alert_worker.time.monotonic")
-@patch("src.alerts.alert_worker.run_worker_once")
+@patch("markethelm.alerts.alert_worker.signal.signal")
+@patch("markethelm.alerts.alert_worker.time.sleep")
+@patch("markethelm.alerts.alert_worker.time.monotonic")
+@patch("markethelm.alerts.alert_worker.run_worker_once")
 def test_run_worker_loop_repeats_until_stop_callback(
     mock_once, mock_monotonic, _mock_sleep, mock_signal
 ) -> None:

@@ -2,7 +2,7 @@
 
 from unittest.mock import MagicMock
 
-from src.services.stock_screener import StockScreener
+from markethelm.services.stock_screener import StockScreener
 
 
 def _screener() -> StockScreener:
@@ -140,6 +140,6 @@ def test_get_qualified_symbols_orders_by_score_and_respects_top_n(monkeypatch):
         return scored
 
     monkeypatch.setattr(screener, "screen_stock", fake_screen)
-    monkeypatch.setattr("src.services.stock_screener.time.sleep", lambda _seconds: None)
+    monkeypatch.setattr("markethelm.services.stock_screener.time.sleep", lambda _seconds: None)
 
     assert screener.get_qualified_symbols(["LOW", "FAIL", "HIGH", "MID"]) == ["HIGH", "MID"]

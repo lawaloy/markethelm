@@ -7,8 +7,8 @@ from pathlib import Path
 
 import yaml
 
-from src.storage.market_bars import upsert_market_bars
-from src.storage.projections_store import upsert_projections
+from markethelm.storage.market_bars import upsert_market_bars
+from markethelm.storage.projections_store import upsert_projections
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = REPO_ROOT / ".github" / "workflows" / "schedule.yml"

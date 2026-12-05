@@ -4,15 +4,15 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.cli.commands import main
+from markethelm.cli.commands import main
 
 
 @pytest.mark.parametrize("value", ["0", "-1", "-50"])
 def test_main_rejects_non_positive_top_n(value, monkeypatch):
     monkeypatch.setattr("sys.argv", ["markethelm", "--top-n", value])
 
-    with patch("src.cli.commands.StockTrackerWorkflow") as ctor:
-        with patch("src.cli.commands.display_results"):
+    with patch("markethelm.cli.commands.StockTrackerWorkflow") as ctor:
+        with patch("markethelm.cli.commands.display_results"):
             with pytest.raises(SystemExit) as excinfo:
                 main()
 
@@ -25,8 +25,8 @@ def test_main_accepts_positive_top_n(monkeypatch):
     workflow = MagicMock()
     workflow.run.return_value = {"success": True, "analysis": {}, "metadata": {}}
 
-    with patch("src.cli.commands.StockTrackerWorkflow", return_value=workflow):
-        with patch("src.cli.commands.display_results"):
+    with patch("markethelm.cli.commands.StockTrackerWorkflow", return_value=workflow):
+        with patch("markethelm.cli.commands.display_results"):
             main()
 
     workflow.run.assert_called_once_with(use_screener=True, top_n_stocks=7)

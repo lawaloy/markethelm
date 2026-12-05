@@ -1,6 +1,6 @@
 """generate_projections must soft-fail non-list roots instead of TypeError."""
 
-from src.analysis.projector import StockProjector
+from markethelm.analysis.projector import StockProjector
 
 
 def test_generate_projections_none_root_returns_empty():

@@ -3,14 +3,14 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from src.services.api_client import MAX_RETRY_AFTER_SECONDS, FinnhubClient
+from markethelm.services.api_client import MAX_RETRY_AFTER_SECONDS, FinnhubClient
 
 
 class TestRetryAfterCeiling(unittest.TestCase):
     def setUp(self):
         self.api_key = "test_api_key_12345"
 
-    @patch("src.services.api_client.time.sleep")
+    @patch("markethelm.services.api_client.time.sleep")
     @patch("requests.Session")
     def test_huge_retry_after_is_clamped(self, mock_session, mock_sleep):
         limited = Mock()
@@ -33,7 +33,7 @@ class TestRetryAfterCeiling(unittest.TestCase):
         self.assertEqual(client._make_request("quote", {"symbol": "AAPL"}), {"c": 1.0})
         mock_sleep.assert_called_once_with(MAX_RETRY_AFTER_SECONDS)
 
-    @patch("src.services.api_client.time.sleep")
+    @patch("markethelm.services.api_client.time.sleep")
     @patch("requests.Session")
     def test_retry_after_at_ceiling_is_unchanged(self, mock_session, mock_sleep):
         limited = Mock()

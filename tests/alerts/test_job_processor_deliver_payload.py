@@ -4,16 +4,16 @@ from unittest.mock import patch
 
 import pytest
 
-from src.alerts.job_processor import process_job_queue
-from src.storage.alert_jobs import (
+from markethelm.alerts.job_processor import process_job_queue
+from markethelm.storage.alert_jobs import (
     JOB_DELIVER,
     JOB_EVALUATE_SYMBOL,
     enqueue_job,
     pending_job_count,
 )
-from src.storage.alert_watches import sync_watches_from_config
-from src.storage.database import get_connection, init_database
-from src.storage.users import create_user
+from markethelm.storage.alert_watches import sync_watches_from_config
+from markethelm.storage.database import get_connection, init_database
+from markethelm.storage.users import create_user
 
 
 @pytest.fixture
@@ -85,7 +85,7 @@ def test_poison_deliver_still_processes_sibling_jobs(db_user) -> None:
         {"symbol": "AAPL", "price": 150.0, "tick_id": "ok"},
     )
 
-    with patch("src.alerts.alert_engine.LogNotifier.send", return_value=True):
+    with patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=True):
         stats = process_job_queue("test-worker")
 
     assert stats["evaluated"] == 1

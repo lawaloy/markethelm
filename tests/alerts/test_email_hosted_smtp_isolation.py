@@ -2,12 +2,12 @@
 
 from unittest.mock import MagicMock, patch
 
-from src.alerts.notifiers.email_delivery import (
+from markethelm.alerts.notifiers.email_delivery import (
     _allow_alert_smtp_overrides,
     _platform_from_address,
     build_smtp_backend,
 )
-from src.alerts.notifiers.email_notifier import EmailNotifier
+from markethelm.alerts.notifiers.email_notifier import EmailNotifier
 
 
 def test_allow_overrides_default_true_in_file_mode(monkeypatch) -> None:
@@ -89,7 +89,7 @@ def test_build_smtp_backend_uses_alert_overrides_in_file_mode(monkeypatch) -> No
     assert backend._username == "self"
 
 
-@patch("src.alerts.notifiers.email_delivery.SmtpEmailBackend.send", return_value=True)
+@patch("markethelm.alerts.notifiers.email_delivery.SmtpEmailBackend.send", return_value=True)
 def test_from_alert_uses_platform_smtp_not_tenant_host(mock_send: MagicMock, monkeypatch) -> None:
     monkeypatch.setenv("MARKETHELM_DATABASE_URL", "sqlite:////tmp/markethelm-smtp-iso.db")
     monkeypatch.setenv("ALERT_EMAIL_PROVIDER", "smtp")

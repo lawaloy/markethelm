@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pytest
 
-from src.alerts.notifiers.webhook_notifier import WebhookNotifier, is_safe_webhook_url
+from markethelm.alerts.notifiers.webhook_notifier import WebhookNotifier, is_safe_webhook_url
 
 
 @pytest.mark.parametrize(

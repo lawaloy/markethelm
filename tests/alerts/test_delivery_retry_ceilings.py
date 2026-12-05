@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.alerts.notifiers.delivery_retry import (
+from markethelm.alerts.notifiers.delivery_retry import (
     MAX_ATTEMPTS_CEILING,
     MAX_BASE_SECONDS_CEILING,
     MAX_SECONDS_CEILING,
@@ -55,7 +55,7 @@ def test_resolve_delivery_retry_settings_accepts_values_at_or_below_ceiling(
     assert settings.max_seconds == float(max_s)
 
 
-@patch("src.alerts.notifiers.delivery_retry.time.sleep")
+@patch("markethelm.alerts.notifiers.delivery_retry.time.sleep")
 @patch.dict(
     "os.environ",
     {

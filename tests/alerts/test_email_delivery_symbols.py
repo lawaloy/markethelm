@@ -1,6 +1,6 @@
 """format_alert_email must tolerate dirty symbol payloads without TypeError."""
 
-from src.alerts.notifiers.email_delivery import _format_symbols, format_alert_email
+from markethelm.alerts.notifiers.email_delivery import _format_symbols, format_alert_email
 
 
 def test_format_symbols_skips_none_and_blank() -> None:

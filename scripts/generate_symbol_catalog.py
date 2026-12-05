@@ -8,7 +8,7 @@ try:
 except ImportError:  # run as ``python scripts/<name>.py``: repo root not on sys.path yet
     import _repo_path
 
-from dashboard.backend.api.history import build_symbol_catalog
+from markethelm.dashboard.api.history import build_symbol_catalog
 
 ROOT = _repo_path.ROOT
 

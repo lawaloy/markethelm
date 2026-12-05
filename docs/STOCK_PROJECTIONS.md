@@ -245,7 +245,7 @@ markethelm
 <summary><b>Programmatic Access</b></summary>
 
 ```python
-from src.workflows.tracker import StockTrackerWorkflow
+from markethelm.workflows.tracker import StockTrackerWorkflow
 
 # Run workflow
 workflow = StockTrackerWorkflow()
@@ -271,7 +271,7 @@ if result['success']:
 <summary><b>Custom Analysis</b></summary>
 
 ```python
-from src.analysis.projector import StockProjector
+from markethelm.analysis.projector import StockProjector
 
 # Initialize projector
 projector = StockProjector()
@@ -419,7 +419,7 @@ Potential improvements for future versions:
 <summary><b>Module Structure</b></summary>
 
 ```text
-src/analysis/projector.py
+markethelm/analysis/projector.py
 ├── StockProjector
 │   ├── generate_projections()      # Main entry point
 │   ├── _project_stock()            # Single stock projection
@@ -438,9 +438,9 @@ src/analysis/projector.py
 <details>
 <summary><b>Integration Points</b></summary>
 
-- **Workflow**: `src/workflows/tracker.py` - Step 4: Generate projections
-- **CLI**: `src/cli/commands.py` - Display projection results
-- **Storage**: `src/storage/data_storage.py` - Save projections and summaries to durable storage
+- **Workflow**: `markethelm/workflows/tracker.py` - Step 4: Generate projections
+- **CLI**: `markethelm/cli/commands.py` - Display projection results
+- **Storage**: `markethelm/storage/data_storage.py` - Save projections and summaries to durable storage
 
 </details>
 

@@ -6,7 +6,7 @@
 
 MarketHelm is a stock market monitoring CLI + web dashboard. The repo has two main components:
 
-- **Python backend** (FastAPI, CLI): root `src/`, `dashboard/backend/`, `main.py`
+- **Python backend** (FastAPI, CLI): root `src/`, `markethelm/dashboard/`, `main.py`
 - **React/TypeScript frontend**: `dashboard/frontend/`
 
 No external database is required in local mode — quotes, projections, and summaries are stored in `DATA_DIR/market_bars.sqlite` (default `data/`).
@@ -15,7 +15,7 @@ No external database is required in local mode — quotes, projections, and summ
 
 | Service         | Command                                | Port | Notes                                                   |
 | --------------- | -------------------------------------- | ---- | ------------------------------------------------------- |
-| FastAPI backend | `python3 dashboard/backend/main.py`    | 8000 | Serves API + built SPA from `dashboard/backend/static/` |
+| FastAPI backend | `markethelm-web` | 8000 | Serves API + built SPA from `markethelm/dashboard/static/` |
 | Vite dev server | `cd dashboard/frontend && npm run dev` | 3000 | Proxies `/api` to backend; use for frontend hot-reload  |
 
 Start the backend **before** the Vite dev server. Use `python3` (not `python`) — the system does not have a `python` symlink.
@@ -27,7 +27,7 @@ See CI in `.github/workflows/python-app.yml` and `.github/workflows/pr-e2e.yml`.
 - **Lint**: `flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics`
 - **Tests**: `pytest tests/ -v --ignore=tests/integration/test_postgresql_storage.py` (database-free suite; no API key needed)
 - **PostgreSQL integration**: set `MARKETHELM_POSTGRES_TEST_URL`, then run `pytest tests/integration/test_postgresql_storage.py -v`
-- **Frontend build**: `cd dashboard/frontend && npm run build` (outputs to `dashboard/backend/static/`)
+- **Frontend build**: `cd dashboard/frontend && npm run build` (outputs to `markethelm/dashboard/static/`)
 
 ### Opening pull requests
 
@@ -61,6 +61,6 @@ Fill in **What + Why** before the next push. Details: [CONTRIBUTING.md](CONTRIBU
 - The `FINNHUB_API_KEY` env var is required only for live data fetching (CLI `markethelm` or dashboard "Fetch New" button). All tests mock the API and run without it.
 - The `OPENAI_API_KEY` is fully optional; without it, AI summaries fall back to template-based demo text.
 - Dashboard API endpoints (e.g. `/api/market/overview`) return 404 `"No data available."` or 500 when no saved market data exists — this is expected on a fresh clone before the first fetch.
-- The frontend build outputs to `dashboard/backend/static/`; FastAPI serves this as a SPA mount if the directory exists.
+- The frontend build outputs to `markethelm/dashboard/static/`; FastAPI serves this as a SPA mount if the directory exists.
 - The Vite dev server proxies `/api` requests to the backend on port 8000. When developing frontend, use `http://localhost:3000`; when testing the built SPA, use `http://localhost:8000`.
 - Clicking "Fetch New" in the dashboard UI triggers a live data fetch via the Finnhub API and will fail gracefully without `FINNHUB_API_KEY`, showing an error banner in the UI.

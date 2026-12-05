@@ -2,7 +2,7 @@
 
 from unittest.mock import MagicMock
 
-from src.alerts.alert_engine import AlertEngine
+from markethelm.alerts.alert_engine import AlertEngine
 
 
 def _price_alert(alert_id: str, operator: str, value: float = 100):

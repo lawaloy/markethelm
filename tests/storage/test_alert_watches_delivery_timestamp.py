@@ -4,9 +4,9 @@ from datetime import datetime, timezone
 
 import pytest
 
-from src.storage.alert_watches import latest_deliveries_for_user, record_delivery
-from src.storage.database import get_connection, init_database
-from src.storage.users import create_user
+from markethelm.storage.alert_watches import latest_deliveries_for_user, record_delivery
+from markethelm.storage.database import get_connection, init_database
+from markethelm.storage.users import create_user
 
 
 @pytest.fixture

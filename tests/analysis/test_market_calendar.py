@@ -4,7 +4,7 @@ from datetime import date, datetime, timezone
 
 import pytest
 
-from src.analysis.market_calendar import (
+from markethelm.analysis.market_calendar import (
     last_completed_session,
     previous_close_session_at,
     projection_target_date,

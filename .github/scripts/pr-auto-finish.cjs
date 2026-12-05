@@ -4,7 +4,13 @@ const {
   inspectFeedback,
 } = require('./pr-feedback.cjs');
 
-module.exports = async ({ github, context, core }) => {
+// Workflows whose completion re-triggers each lane (keep in sync with the lane's
+// `on.workflow_run.workflows` list; pr-auto-finish.test.cjs checks this).
+const RETRIGGER_WORKFLOWS = {
+  dependabot: ['CI', 'PR Description', 'CodeQL Advanced', 'PR E2E', 'Hosted staging readiness'],
+};
+
+const finishPullRequest = async ({ github, context, core }) => {
   const lane = process.env.LANE;
   const eventPullNumber = context.payload.workflow_run?.pull_requests?.[0]?.number;
   const inputPullNumber = Number(process.env.PULL_NUMBER || 0);
@@ -196,6 +202,33 @@ module.exports = async ({ github, context, core }) => {
     }
   };
 
+  /** Lane trigger workflows still running on the PR head; each completion re-runs us. */
+  const pendingRetriggerWorkflows = async (headSha) => {
+    const names = RETRIGGER_WORKFLOWS[lane] || [];
+    if (!context.payload.workflow_run || names.length === 0) return [];
+    let data;
+    try {
+      ({ data } = await github.rest.actions.listWorkflowRunsForRepo({
+        owner,
+        repo,
+        head_sha: headSha,
+        event: 'pull_request',
+        per_page: 100,
+      }));
+    } catch (error) {
+      // Without Actions read access, keep the bounded polling below.
+      core.info(`Could not list workflow runs for ${headSha}: ${error.message || error}`);
+      return [];
+    }
+    return (data.workflow_runs || [])
+      .filter((run) => run.status !== 'completed' && names.includes(run.name))
+      .map((run) => run.name);
+  };
+
+  const baseBranchModified = (error) =>
+    error.status === 405 &&
+    /base branch was modified/i.test(error.response?.data?.message || error.message || '');
+
   const requiredChecksExpected = (error) =>
     error.status === 405 &&
     /required status checks are expected/i.test(
@@ -307,6 +340,22 @@ module.exports = async ({ github, context, core }) => {
           sha: mergeCandidate.head.sha,
         });
       } catch (error) {
+        if (baseBranchModified(error)) {
+          // Another PR merged between our checks and the merge call. Retry against the
+          // new base: update the branch if it is now behind, otherwise poll again.
+          const latest = (await github.rest.pulls.get({ owner, repo, pull_number })).data;
+          if (latest.merged || latest.state !== 'open') {
+            core.info(`PR #${pull_number} was completed by another run.`);
+            return;
+          }
+          if (await isBehindBase(latest)) {
+            await updateBehindBranch(latest);
+            return;
+          }
+          core.info('Base branch moved during merge; retrying.');
+          await sleep(delayMs);
+          continue;
+        }
         if (!requiredChecksExpected(error)) throw error;
 
         // main may have advanced after the comparison but before the merge API call.
@@ -347,6 +396,19 @@ module.exports = async ({ github, context, core }) => {
       return;
     }
 
+    if (pullRequest.mergeable_state === 'blocked') {
+      const running = await pendingRetriggerWorkflows(pullRequest.head.sha);
+      if (running.length > 0) {
+        // Required checks are still running; polling here only times out. The
+        // workflow_run event from each of these re-runs this automation.
+        core.info(
+          `PR #${pull_number} is blocked while ${running.join(', ')} still run; ` +
+            'their completion re-triggers auto-finish.',
+        );
+        return;
+      }
+    }
+
     if (attempt === maxAttempts) {
       core.setFailed(
         'PR did not become mergeable during the final wait. ' +
@@ -358,3 +420,6 @@ module.exports = async ({ github, context, core }) => {
     await sleep(delayMs);
   }
 };
+
+module.exports = finishPullRequest;
+module.exports.RETRIGGER_WORKFLOWS = RETRIGGER_WORKFLOWS;

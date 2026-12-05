@@ -3,7 +3,7 @@
 import os as os_module
 from unittest.mock import patch
 
-from src.analysis.ai_summarizer import AISummarizer
+from markethelm.analysis.ai_summarizer import AISummarizer
 
 
 class TestAISummarizerDemoSummary:
@@ -75,7 +75,7 @@ class TestAISummarizerDemoSummary:
         assert "A" in result
         assert "B" in result
 
-    @patch("src.analysis.ai_summarizer.os.getenv")
+    @patch("markethelm.analysis.ai_summarizer.os.getenv")
     def test_generate_summary_returns_demo_when_no_api_key(self, mock_getenv):
         """generate_summary returns demo summary when OPENAI_API_KEY not set."""
 
@@ -144,7 +144,7 @@ class TestAISummarizerOpenAIPath:
                 self.chat = type("Chat", (), {"completions": FakeCompletions()})()
 
         openai_mod = type("openai", (), {"OpenAI": FakeClient})()
-        with patch("src.analysis.ai_summarizer.OpenAI", openai_mod.OpenAI):
+        with patch("markethelm.analysis.ai_summarizer.OpenAI", openai_mod.OpenAI):
             result = summarizer.generate_summary(self._analysis(), exchange_comparison)
 
         assert result == "Markets were mixed today."
@@ -154,7 +154,7 @@ class TestAISummarizerOpenAIPath:
         """Missing openai package must return None (no silent demo fallback)."""
 
         summarizer = AISummarizer()
-        with patch("src.analysis.ai_summarizer.OpenAI", None):
+        with patch("markethelm.analysis.ai_summarizer.OpenAI", None):
             result = summarizer.generate_summary(self._analysis(), {})
 
         assert result is None
@@ -177,7 +177,7 @@ class TestAISummarizerOpenAIPath:
                 raise RuntimeError("rate limited")
 
         openai_mod = type("openai", (), {"OpenAI": BoomClient})()
-        with patch("src.analysis.ai_summarizer.OpenAI", openai_mod.OpenAI):
+        with patch("markethelm.analysis.ai_summarizer.OpenAI", openai_mod.OpenAI):
             result = summarizer.generate_summary(self._analysis(), {})
 
         assert result is None
@@ -202,7 +202,7 @@ class TestAISummarizerOpenAIPath:
                 self.chat = type("Chat", (), {"completions": FakeCompletions()})()
 
         openai_mod = type("openai", (), {"OpenAI": FakeClient})()
-        with patch("src.analysis.ai_summarizer.OpenAI", openai_mod.OpenAI):
+        with patch("markethelm.analysis.ai_summarizer.OpenAI", openai_mod.OpenAI):
             result = summarizer.generate_summary(self._analysis(), {})
 
         assert result is None
@@ -224,7 +224,7 @@ class TestAISummarizerOpenAIPath:
                 self.chat = type("Chat", (), {"completions": FakeCompletions()})()
 
         openai_mod = type("openai", (), {"OpenAI": FakeClient})()
-        with patch("src.analysis.ai_summarizer.OpenAI", openai_mod.OpenAI):
+        with patch("markethelm.analysis.ai_summarizer.OpenAI", openai_mod.OpenAI):
             result = summarizer.generate_summary(self._analysis(), {})
 
         assert result is None

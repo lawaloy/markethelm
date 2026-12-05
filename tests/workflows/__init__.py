@@ -1,1 +1,1 @@
-"""Tests for src.workflows modules."""
+"""Tests for markethelm.workflows modules."""

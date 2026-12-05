@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from src.cli import alerts_commands
+from markethelm.cli import alerts_commands
 
 
 def test_format_condition_screening_match_lists_filters() -> None:

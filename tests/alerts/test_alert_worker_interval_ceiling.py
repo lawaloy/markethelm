@@ -2,7 +2,7 @@
 
 import pytest
 
-from src.alerts import alert_worker
+from markethelm.alerts import alert_worker
 
 
 def test_resolve_interval_seconds_clamps_extreme_explicit() -> None:

@@ -3,7 +3,7 @@
 import json
 import math
 
-from src.analysis.projector import StockProjector
+from markethelm.analysis.projector import StockProjector
 
 
 def test_projection_summary_all_nan_averages_are_finite() -> None:

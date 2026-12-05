@@ -13,8 +13,8 @@ try:
 except ImportError:  # run as ``python scripts/<name>.py``: repo root not on sys.path yet
     import _repo_path
 
-from src.core.logger import configure_logging
-from src.storage.legacy_market_data import backfill_legacy_market_data
+from markethelm.core.logger import configure_logging
+from markethelm.storage.legacy_market_data import backfill_legacy_market_data
 
 ROOT = _repo_path.ROOT
 

@@ -9,8 +9,8 @@ from datetime import datetime, timezone
 
 import pytest
 
-from src.analysis.market_calendar import trading_session_after_timestamp
-from src.analysis.projector import StockProjector
+from markethelm.analysis.market_calendar import trading_session_after_timestamp
+from markethelm.analysis.projector import StockProjector
 
 
 class TestStockProjector:
@@ -528,7 +528,7 @@ class TestStockProjector:
             def now(cls, tz=None):
                 return datetime(2026, 7, 6, 12, tzinfo=timezone.utc)
 
-        monkeypatch.setattr("src.analysis.projector.datetime", PremarketDateTime)
+        monkeypatch.setattr("markethelm.analysis.projector.datetime", PremarketDateTime)
 
         projection = projector._project_stock(sample_stock_bullish)
 

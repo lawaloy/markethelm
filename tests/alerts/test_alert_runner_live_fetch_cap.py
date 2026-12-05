@@ -2,10 +2,10 @@
 
 from unittest.mock import MagicMock, patch
 
-from src.alerts.alert_runner import _MAX_LIVE_WATCH_FETCH, _fetch_missing_watch_quotes
+from markethelm.alerts.alert_runner import _MAX_LIVE_WATCH_FETCH, _fetch_missing_watch_quotes
 
 
-@patch("src.services.data_fetcher.StockDataFetcher")
+@patch("markethelm.services.data_fetcher.StockDataFetcher")
 def test_fetch_missing_watch_quotes_caps_live_fetches(mock_fetcher_cls, caplog) -> None:
     """More missing watches than the budget → only the first N hit Finnhub."""
     fetcher = MagicMock()
@@ -29,7 +29,7 @@ def test_fetch_missing_watch_quotes_caps_live_fetches(mock_fetcher_cls, caplog) 
     assert f"Capping live watch quote fetches from {len(watch_symbols)}" in caplog.text
 
 
-@patch("src.services.data_fetcher.StockDataFetcher")
+@patch("markethelm.services.data_fetcher.StockDataFetcher")
 def test_fetch_missing_watch_quotes_cap_counts_only_missing(
     mock_fetcher_cls,
 ) -> None:
@@ -52,7 +52,7 @@ def test_fetch_missing_watch_quotes_cap_counts_only_missing(
     assert enriched[-5:] == [{"symbol": s, "close": 50.0} for s in missing]
 
 
-@patch("src.services.data_fetcher.StockDataFetcher")
+@patch("markethelm.services.data_fetcher.StockDataFetcher")
 def test_fetch_missing_watch_quotes_dedupes_padded_duplicates_before_finnhub(
     mock_fetcher_cls,
 ) -> None:
@@ -83,7 +83,7 @@ def test_fetch_missing_watch_quotes_dedupes_padded_duplicates_before_finnhub(
     mock_fetcher_cls.assert_called_once_with(include_profile=False)
 
 
-@patch("src.services.data_fetcher.StockDataFetcher")
+@patch("markethelm.services.data_fetcher.StockDataFetcher")
 def test_fetch_missing_watch_quotes_duplicates_do_not_starve_live_cap(
     mock_fetcher_cls, caplog
 ) -> None:
@@ -115,7 +115,7 @@ def test_fetch_missing_watch_quotes_duplicates_do_not_starve_live_cap(
     mock_fetcher_cls.assert_called_once_with(include_profile=False)
 
 
-@patch("src.services.data_fetcher.StockDataFetcher")
+@patch("markethelm.services.data_fetcher.StockDataFetcher")
 def test_fetch_missing_watch_quotes_at_budget_does_not_warn(mock_fetcher_cls, caplog) -> None:
     fetcher = MagicMock()
     fetcher.fetch_symbol_data.side_effect = lambda symbol: {

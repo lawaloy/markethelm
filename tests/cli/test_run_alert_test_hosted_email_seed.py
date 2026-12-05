@@ -4,8 +4,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.cli import alerts_commands
-from src.storage.database import init_database
+from markethelm.cli import alerts_commands
+from markethelm.storage.database import init_database
 
 
 @pytest.fixture
@@ -37,7 +37,9 @@ def _email_alert_config(*, email_to: str | None = None):
 
 def test_run_alert_test_does_not_seed_env_email_when_hosted(hosted_db) -> None:
     """Without a tenant email_to, polish must not invent one from ALERT_EMAIL_TO."""
-    with patch("src.alerts.alert_engine.EmailNotifier.from_alert", return_value=None) as from_alert:
+    with patch(
+        "markethelm.alerts.alert_engine.EmailNotifier.from_alert", return_value=None
+    ) as from_alert:
         # Engine falls back to LogNotifier when email cannot be built — that is fine.
         # The regression is seeding global ALERT_EMAIL_TO onto the effective alert.
         result = alerts_commands.run_alert_test("a1", dry_run=True, config=_email_alert_config())
@@ -55,7 +57,7 @@ def test_run_alert_test_uses_tenant_email_in_hosted_mode(hosted_db) -> None:
     notifier.preview.return_value = {"channel": "email", "body": "ok"}
 
     with patch(
-        "src.alerts.alert_engine.EmailNotifier.from_alert", return_value=notifier
+        "markethelm.alerts.alert_engine.EmailNotifier.from_alert", return_value=notifier
     ) as from_alert:
         result = alerts_commands.run_alert_test(
             "a1",
@@ -78,7 +80,7 @@ def test_run_alert_test_still_seeds_env_email_in_file_mode(monkeypatch, tmp_path
     notifier.preview.return_value = {"channel": "email", "body": "ok"}
 
     with patch(
-        "src.alerts.alert_engine.EmailNotifier.from_alert", return_value=notifier
+        "markethelm.alerts.alert_engine.EmailNotifier.from_alert", return_value=notifier
     ) as from_alert:
         alerts_commands.run_alert_test("a1", dry_run=True, config=_email_alert_config())
 

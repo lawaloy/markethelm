@@ -2,7 +2,7 @@
 
 from unittest.mock import mock_open, patch
 
-from src.core.config import _DEFAULT_INDICES, get_indices_to_track
+from markethelm.core.config import _DEFAULT_INDICES, get_indices_to_track
 
 
 @patch("pathlib.Path.exists", return_value=True)

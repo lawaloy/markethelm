@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from src.storage.data_storage import DataStorage, _json_safe_value
-from src.storage.projections_store import load_daily_summary
+from markethelm.storage.data_storage import DataStorage, _json_safe_value
+from markethelm.storage.projections_store import load_daily_summary
 
 
 @pytest.fixture

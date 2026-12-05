@@ -3,14 +3,14 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from src.services.api_client import FinnhubClient
+from markethelm.services.api_client import FinnhubClient
 
 
 class TestRetryAfterNegative(unittest.TestCase):
     def setUp(self):
         self.api_key = "test_api_key_12345"
 
-    @patch("src.services.api_client.time.sleep")
+    @patch("markethelm.services.api_client.time.sleep")
     @patch("requests.Session")
     def test_negative_retry_after_defaults_to_sixty(self, mock_session, mock_sleep):
         limited = Mock()

@@ -2,8 +2,13 @@
 
 import pytest
 
-from src.storage.database import init_database
-from src.storage.users import UserError, change_password, delete_user_account, revoke_user_sessions
+from markethelm.storage.database import init_database
+from markethelm.storage.users import (
+    UserError,
+    change_password,
+    delete_user_account,
+    revoke_user_sessions,
+)
 
 
 @pytest.fixture

@@ -2,7 +2,7 @@
 
 import json
 
-from src.analysis.analyzer import StockAnalyzer
+from markethelm.analysis.analyzer import StockAnalyzer
 
 
 def test_analyze_daily_data_skips_sentinel_exchange_codes():

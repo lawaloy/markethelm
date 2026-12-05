@@ -102,9 +102,32 @@ the optional OpenAI summarizer:
 3. Run the tracker normally. The summarizer falls back safely when the optional
    package or API call is unavailable.
 
-The current model and prompt are defined in `src/analysis/ai_summarizer.py`.
+The current model and prompt are defined in `markethelm/analysis/ai_summarizer.py`.
 Review provider pricing and model availability before enabling this in a scheduled
 or hosted environment.
+
+---
+
+</details>
+
+<a id="rsi-close-history"></a>
+<details>
+<summary><b>RSI close history</b></summary>
+
+RSI rules need about 15+ daily closes per symbol. MarketHelm tries Finnhub
+`stock/candle` daily bars first, then the closes it saved itself in
+`market_bars` (one per collected session). Whether your Finnhub plan includes
+candles is plan-dependent; see [DATA_PROVIDERS.md](DATA_PROVIDERS.md).
+
+- When Finnhub answers 401/403 or an access error, candles are skipped for six
+  hours and one warning is logged, so alerts keep working from `market_bars`
+  without spending the 60 calls/minute budget on a request that cannot succeed.
+- `MARKETHELM_PROVIDER_CANDLES=off` never calls the candle endpoint (default `auto`).
+- RSI alert emails and Slack/Discord messages include an `RSI history` line
+  (`provider daily candles` or `saved daily bars`), and webhook JSON carries
+  `history_sources`.
+- With only `market_bars`, RSI needs enough collected sessions; import older
+  snapshots with `scripts/backfill_market_data.py`.
 
 ---
 
@@ -114,7 +137,8 @@ or hosted environment.
 <details>
 <summary><b>Custom market-data providers</b></summary>
 
-The Finnhub boundary lives in `src/services/api_client.py`. A replacement provider
+See [DATA_PROVIDERS.md](DATA_PROVIDERS.md) for Finnhub's licensing terms and
+the pending provider decision. The Finnhub boundary lives in `markethelm/services/api_client.py`. A replacement provider
 should preserve the existing client contract or be introduced behind an adapter so
 screening and workflow code do not become provider-specific. It must also define
 authentication, quotas, retry behavior, response normalization, and tests.

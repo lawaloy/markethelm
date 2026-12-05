@@ -2,7 +2,7 @@
 
 import pytest
 
-from src.alerts.alert_paths import (
+from markethelm.alerts.alert_paths import (
     polish_alerts_config,
     strip_webhook_secrets_from_config,
 )

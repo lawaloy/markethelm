@@ -14,7 +14,7 @@ build/
 coverage/
 data/
 dist/
-dashboard/backend/static/
+markethelm/dashboard/static/
 dashboard/frontend/public/symbols-catalog.json
 e2e/playwright-report/
 e2e/test-results/

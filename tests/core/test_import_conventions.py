@@ -35,7 +35,7 @@ class ImportPlacementVisitor(ast.NodeVisitor):
 
 def test_python_imports_are_at_module_scope():
     files = list(ROOT.glob("*.py"))
-    for directory in ("src", "dashboard/backend", "scripts", "tests", "e2e/scripts"):
+    for directory in ("markethelm", "scripts", "tests", "e2e/scripts"):
         files.extend((ROOT / directory).rglob("*.py"))
     violations = []
     for path in files:
@@ -61,12 +61,12 @@ def import_process_env(tmp_path):
 @pytest.mark.parametrize(
     "module",
     [
-        "src.storage.database",
-        "src.storage.projections_store",
-        "src.alerts.alert_paths",
-        "src.alerts.alert_worker",
-        "src.cli.commands",
-        "dashboard.backend.main",
+        "markethelm.storage.database",
+        "markethelm.storage.projections_store",
+        "markethelm.alerts.alert_paths",
+        "markethelm.alerts.alert_worker",
+        "markethelm.cli.commands",
+        "markethelm.dashboard.main",
     ],
 )
 def test_module_imports_in_a_fresh_process(module, import_process_env):
@@ -86,7 +86,7 @@ def test_module_imports_in_a_fresh_process(module, import_process_env):
 def test_backend_imports_when_started_from_its_own_directory(import_process_env):
     result = subprocess.run(
         [sys.executable, "-c", 'import main; assert main.app.title == "MarketHelm API"'],
-        cwd=ROOT / "dashboard/backend",
+        cwd=ROOT / "markethelm/dashboard",
         env=import_process_env,
         capture_output=True,
         text=True,
@@ -110,10 +110,10 @@ class MissingOptionalPackages(importlib.abc.MetaPathFinder):
 
 os.environ.pop('OPENAI_API_KEY', None)
 sys.meta_path.insert(0, MissingOptionalPackages())
-from src.analysis.ai_summarizer import AISummarizer
-from src.services.index_fetcher import IndexFetcher
-from src.storage.database import _connect_postgresql, get_connection, init_database
-from src.utils.company_names import resolve_company_name
+from markethelm.analysis.ai_summarizer import AISummarizer
+from markethelm.services.index_fetcher import IndexFetcher
+from markethelm.storage.database import _connect_postgresql, get_connection, init_database
+from markethelm.utils.company_names import resolve_company_name
 
 os.environ['MARKETHELM_DATABASE_URL'] = 'sqlite:///' + str(Path(sys.argv[1]) / 'app.sqlite')
 init_database()

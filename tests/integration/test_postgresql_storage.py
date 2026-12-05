@@ -12,46 +12,50 @@ from urllib.parse import quote
 import psycopg
 import pytest
 
-import src.storage.database as database
-from src.analysis.forward_evaluation import forward_report
-from src.analysis.market_calendar import get_market_calendar
-from src.analysis.return_candidate import MODEL_VERSION, bundled_candidate
-from src.core.market_refresh import MarketRefreshSettings
-from src.storage.account_tokens import RESET_PASSWORD, consume_token, issue_token
-from src.storage.alert_jobs import (
+import markethelm.storage.database as database
+from markethelm.analysis.forward_evaluation import forward_report
+from markethelm.analysis.market_calendar import get_market_calendar
+from markethelm.analysis.return_candidate import MODEL_VERSION, bundled_candidate
+from markethelm.core.market_refresh import MarketRefreshSettings
+from markethelm.storage.account_tokens import RESET_PASSWORD, consume_token, issue_token
+from markethelm.storage.alert_jobs import (
     JOB_EVALUATE_SYMBOL,
     STATUS_COMPLETED,
     claim_jobs,
     complete_job,
     enqueue_job,
 )
-from src.storage.alert_watches import get_watch
-from src.storage.database import LATEST_SCHEMA_VERSION, get_connection, init_database
-from src.storage.forecast_ledger import ledger_connection, ledger_snapshot, record_forecast_run
-from src.storage.health import latest_worker_heartbeat, record_worker_heartbeat
-from src.storage.market_bars import list_market_bar_dates, upsert_market_bars
-from src.storage.market_refresh import claim_run, finish_run, load_state
-from src.storage.paper_trading import (
+from markethelm.storage.alert_watches import get_watch
+from markethelm.storage.database import LATEST_SCHEMA_VERSION, get_connection, init_database
+from markethelm.storage.forecast_ledger import (
+    ledger_connection,
+    ledger_snapshot,
+    record_forecast_run,
+)
+from markethelm.storage.health import latest_worker_heartbeat, record_worker_heartbeat
+from markethelm.storage.market_bars import list_market_bar_dates, upsert_market_bars
+from markethelm.storage.market_refresh import claim_run, finish_run, load_state
+from markethelm.storage.paper_trading import (
     DuplicateProposal,
     list_paper_risk_decisions,
     record_paper_risk_decision,
 )
-from src.storage.projections_store import (
+from markethelm.storage.projections_store import (
     list_projection_dates,
     load_daily_summary,
     upsert_daily_summary,
     upsert_projections,
 )
-from src.storage.rate_limits import consume_rate_limit
-from src.storage.user_alerts import load_user_alerts_config, save_user_alerts_config
-from src.storage.users import (
+from markethelm.storage.rate_limits import consume_rate_limit
+from markethelm.storage.user_alerts import load_user_alerts_config, save_user_alerts_config
+from markethelm.storage.users import (
     authenticate_user,
     change_password,
     create_user,
     delete_user_account,
     get_user_by_id,
 )
-from src.trading.risk import TradeProposal
+from markethelm.trading.risk import TradeProposal
 from tests.helpers.forecasts import LATER, NOW, outcome, projection, stock
 
 pytestmark = pytest.mark.integration

@@ -1,6 +1,6 @@
 """Post-rename contract: pre-markethelm names must not be honoured.
 
-#697 removed ``src.core.compat`` so ``MARKET_HELM_*``, ``STOCK_TRACKER_CONFIG``,
+#697 removed ``markethelm.core.compat`` so ``MARKET_HELM_*``, ``STOCK_TRACKER_CONFIG``,
 and ``~/.market-helm`` no longer alias the canonical ``MARKETHELM_*`` /
 ``~/.markethelm`` names. Hosts that still export the old spellings would
 silently run in file mode, skip auth, or ignore a deploy config override.
@@ -14,15 +14,15 @@ from pathlib import Path
 
 import pytest
 
-from dashboard.backend.rate_limit import rate_limiting_enabled
-from dashboard.backend.user_paths import user_config_dir as dashboard_user_config_dir
-from src.alerts.alert_paths import (
+from markethelm.alerts.alert_paths import (
     resolve_alerts_config_path,
 )
-from src.alerts.alert_paths import user_config_dir as alerts_user_config_dir
-from src.core.config import get_indices_to_track
-from src.storage.database import database_enabled, resolve_database_path
-from src.storage.session import AuthError, create_access_token, ensure_auth_secret
+from markethelm.alerts.alert_paths import user_config_dir as alerts_user_config_dir
+from markethelm.core.config import get_indices_to_track
+from markethelm.dashboard.rate_limit import rate_limiting_enabled
+from markethelm.dashboard.user_paths import user_config_dir as dashboard_user_config_dir
+from markethelm.storage.database import database_enabled, resolve_database_path
+from markethelm.storage.session import AuthError, create_access_token, ensure_auth_secret
 
 
 def _fake_home(monkeypatch, tmp_path: Path) -> Path:
@@ -75,7 +75,7 @@ def test_legacy_alerts_config_env_does_not_override_path(monkeypatch, tmp_path):
 
     repo_root = tmp_path / "repo"
     (repo_root / "config").mkdir(parents=True)
-    monkeypatch.setattr("src.alerts.alert_paths._REPO_ROOT", repo_root)
+    monkeypatch.setattr("markethelm.alerts.alert_paths._REPO_ROOT", repo_root)
 
     env_path = tmp_path / "legacy-alerts.json"
     env_path.write_text('{"alerts": [{"id": "legacy"}]}', encoding="utf-8")

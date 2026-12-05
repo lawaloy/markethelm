@@ -1,6 +1,6 @@
 """Tests for alert rule non-finite numeric guards."""
 
-from src.alerts.alert_rules import evaluate_price_threshold, evaluate_screening_match
+from markethelm.alerts.alert_rules import evaluate_price_threshold, evaluate_screening_match
 
 
 class TestEvaluatePriceThreshold:

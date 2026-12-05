@@ -5,7 +5,7 @@ scripts, and a shared browser logger for the React application. Both use UTC
 timestamps, severity, the source module or component, and a descriptive message:
 
 ```text
-2026-10-22T12:00:00Z [WARNING] src.alerts.price_history: Provider candle history unavailable for AAPL
+2026-10-22T12:00:00Z [WARNING] markethelm.alerts.price_history: Provider candle history unavailable for AAPL
 ```
 
 ## Python
@@ -13,7 +13,7 @@ timestamps, severity, the source module or component, and a descriptive message:
 Request a logger at module scope. This does not create files or install handlers:
 
 ```python
-from src.core.logger import get_logger
+from markethelm.core.logger import get_logger
 
 logger = get_logger(__name__)
 
@@ -51,6 +51,19 @@ startup date. File creation failures leave console logging available. Uvicorn
 access and lifecycle logs use the same configuration. `configure_logging(force=True)`
 explicitly closes and replaces MarketHelm's handlers; unrelated handlers such as
 pytest capture remain attached.
+
+### Secret redaction
+
+MarketHelm's handlers mask secrets before anything is written, including
+arguments and tracebacks: `token=`, `api_key=`, `password=` and similar
+key=value pairs, `X-Finnhub-Token` and `Authorization` headers, passwords in
+`scheme://user:password@host` URLs, and the values of `FINNHUB_API_KEY`,
+`OPENAI_API_KEY`, `MARKETHELM_AUTH_SECRET` and any `*_KEY`, `*_TOKEN`,
+`*_SECRET`, `*_PASSWORD`, `*_WEBHOOK_URL` or `*_DATABASE_URL` variable. They
+appear as `[REDACTED]`. The Finnhub client sends its key in the
+`X-Finnhub-Token` header, so it never appears in request URLs or HTTP errors.
+Handlers you attach yourself are not filtered; use `redact_secrets()` from
+`markethelm.core.logger` if they may see secrets.
 
 Programmatic consumers may call `configure_logging()` themselves before using
 application services. A custom console level can also be supplied as

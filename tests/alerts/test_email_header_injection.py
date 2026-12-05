@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
-from src.alerts.notifiers.email_delivery import (
+from markethelm.alerts.notifiers.email_delivery import (
     format_alert_email,
     parse_recipients,
 )
-from src.alerts.notifiers.email_notifier import EmailNotifier
+from markethelm.alerts.notifiers.email_notifier import EmailNotifier
 
 
 def test_format_alert_email_strips_crlf_from_alert_name() -> None:
@@ -35,7 +35,7 @@ def test_parse_recipients_drops_crlf_and_malformed_addresses() -> None:
     assert parse_recipients("a@example.com") == ["a@example.com"]
 
 
-@patch("src.alerts.notifiers.email_delivery.requests.post")
+@patch("markethelm.alerts.notifiers.email_delivery.requests.post")
 @patch.dict(
     "os.environ",
     {

@@ -6,12 +6,12 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.services.data_fetcher import StockDataFetcher
+from markethelm.services.data_fetcher import StockDataFetcher
 
 
 def test_stock_data_fetcher_requires_api_client(monkeypatch):
     monkeypatch.setattr(
-        "src.services.data_fetcher.FinnhubClient",
+        "markethelm.services.data_fetcher.FinnhubClient",
         MagicMock(side_effect=ValueError("API key required")),
     )
 
@@ -33,15 +33,15 @@ def test_fetch_symbol_data_retries_then_returns_none(monkeypatch):
     client.get_stock_data.side_effect = RuntimeError("rate limited")
     fetcher = StockDataFetcher(api_client=client, include_profile=False)
     sleeps: list[float] = []
-    monkeypatch.setattr("src.services.data_fetcher.time.sleep", sleeps.append)
+    monkeypatch.setattr("markethelm.services.data_fetcher.time.sleep", sleeps.append)
 
     assert fetcher.fetch_symbol_data("NVDA", max_retries=3) is None
     assert client.get_stock_data.call_count == 3
     assert sleeps == [0.5, 1.0]
 
 
-@patch("src.services.data_fetcher.get_indices_to_track", return_value=["S&P 500"])
-@patch("src.services.data_fetcher.IndexFetcher")
+@patch("markethelm.services.data_fetcher.get_indices_to_track", return_value=["S&P 500"])
+@patch("markethelm.services.data_fetcher.IndexFetcher")
 def test_fetch_all_indices_caps_symbols_and_skips_empty(
     mock_index_fetcher_cls, _mock_indices, monkeypatch
 ):
@@ -59,7 +59,7 @@ def test_fetch_all_indices_caps_symbols_and_skips_empty(
 
     monkeypatch.setattr(fetcher, "fetch_symbol_data", fake_fetch)
     monkeypatch.setenv("STOCK_FETCH_MAX_WORKERS", "1")
-    monkeypatch.setattr("src.services.data_fetcher.time.sleep", lambda _seconds: None)
+    monkeypatch.setattr("markethelm.services.data_fetcher.time.sleep", lambda _seconds: None)
 
     result = fetcher.fetch_all_indices(use_screener=False)
 
@@ -67,8 +67,8 @@ def test_fetch_all_indices_caps_symbols_and_skips_empty(
     assert result["S&P 500"] == [{"symbol": "S0", "close": 1.0, "index_name": "S&P 500"}]
 
 
-@patch("src.services.data_fetcher.get_indices_to_track", return_value=["NASDAQ-100"])
-@patch("src.services.data_fetcher.IndexFetcher")
+@patch("markethelm.services.data_fetcher.get_indices_to_track", return_value=["NASDAQ-100"])
+@patch("markethelm.services.data_fetcher.IndexFetcher")
 def test_fetch_all_indices_continues_when_index_has_no_symbols(
     mock_index_fetcher_cls, _mock_indices
 ):
@@ -80,8 +80,8 @@ def test_fetch_all_indices_continues_when_index_has_no_symbols(
     assert fetcher.fetch_all_indices(use_screener=False) == {}
 
 
-@patch("src.services.data_fetcher.get_indices_to_track", return_value=["S&P 500"])
-@patch("src.services.data_fetcher.IndexFetcher")
+@patch("markethelm.services.data_fetcher.get_indices_to_track", return_value=["S&P 500"])
+@patch("markethelm.services.data_fetcher.IndexFetcher")
 def test_fetch_all_indices_uses_default_filters_when_json_corrupt(
     mock_index_fetcher_cls, _mock_indices, monkeypatch
 ):
@@ -119,9 +119,9 @@ def test_fetch_all_indices_uses_default_filters_when_json_corrupt(
         fetcher, "fetch_symbol_data", lambda symbol, **_k: {"symbol": symbol, "close": 1.0}
     )
     monkeypatch.setenv("STOCK_FETCH_MAX_WORKERS", "1")
-    monkeypatch.setattr("src.services.data_fetcher.time.sleep", lambda _seconds: None)
+    monkeypatch.setattr("markethelm.services.data_fetcher.time.sleep", lambda _seconds: None)
 
-    with patch("src.services.stock_screener.StockScreener", screener_cls):
+    with patch("markethelm.services.stock_screener.StockScreener", screener_cls):
         result = fetcher.fetch_all_indices(use_screener=True)
 
     screener_cls.assert_called_once()
@@ -129,8 +129,8 @@ def test_fetch_all_indices_uses_default_filters_when_json_corrupt(
     assert sorted(row["symbol"] for row in result["S&P 500"]) == ["S0", "S1"]
 
 
-@patch("src.services.data_fetcher.get_indices_to_track", return_value=["S&P 500"])
-@patch("src.services.data_fetcher.IndexFetcher")
+@patch("markethelm.services.data_fetcher.get_indices_to_track", return_value=["S&P 500"])
+@patch("markethelm.services.data_fetcher.IndexFetcher")
 def test_fetch_all_indices_continues_when_symbol_fetch_raises(
     mock_index_fetcher_cls, _mock_indices, monkeypatch
 ):
@@ -148,7 +148,7 @@ def test_fetch_all_indices_continues_when_symbol_fetch_raises(
 
     monkeypatch.setattr(fetcher, "fetch_symbol_data", fake_fetch)
     monkeypatch.setenv("STOCK_FETCH_MAX_WORKERS", "1")
-    monkeypatch.setattr("src.services.data_fetcher.time.sleep", lambda _seconds: None)
+    monkeypatch.setattr("markethelm.services.data_fetcher.time.sleep", lambda _seconds: None)
 
     result = fetcher.fetch_all_indices(use_screener=False)
 
@@ -157,9 +157,9 @@ def test_fetch_all_indices_continues_when_symbol_fetch_raises(
     assert all(row["index_name"] == "S&P 500" for row in result["S&P 500"])
 
 
-@patch("src.services.data_fetcher.get_indices_to_track", return_value=["S&P 500"])
-@patch("src.services.data_fetcher.IndexFetcher")
-@patch("src.services.data_fetcher.ThreadPoolExecutor")
+@patch("markethelm.services.data_fetcher.get_indices_to_track", return_value=["S&P 500"])
+@patch("markethelm.services.data_fetcher.IndexFetcher")
+@patch("markethelm.services.data_fetcher.ThreadPoolExecutor")
 def test_fetch_all_indices_clamps_invalid_and_oversized_worker_env(
     mock_executor_cls, mock_index_fetcher_cls, _mock_indices, monkeypatch
 ):
@@ -175,8 +175,8 @@ def test_fetch_all_indices_clamps_invalid_and_oversized_worker_env(
     mock_executor_cls.return_value = executor
 
     fetcher = StockDataFetcher(api_client=MagicMock(), include_profile=False)
-    monkeypatch.setattr("src.services.data_fetcher.as_completed", lambda _futs: [])
-    monkeypatch.setattr("src.services.data_fetcher.time.sleep", lambda _seconds: None)
+    monkeypatch.setattr("markethelm.services.data_fetcher.as_completed", lambda _futs: [])
+    monkeypatch.setattr("markethelm.services.data_fetcher.time.sleep", lambda _seconds: None)
 
     monkeypatch.setenv("STOCK_FETCH_MAX_WORKERS", "not-an-int")
     fetcher.fetch_all_indices(use_screener=False)
@@ -191,8 +191,8 @@ def test_fetch_all_indices_clamps_invalid_and_oversized_worker_env(
     assert mock_executor_cls.call_args.kwargs["max_workers"] == 1
 
 
-@patch("src.services.data_fetcher.get_indices_to_track", return_value=["S&P 500"])
-@patch("src.services.data_fetcher.IndexFetcher")
+@patch("markethelm.services.data_fetcher.get_indices_to_track", return_value=["S&P 500"])
+@patch("markethelm.services.data_fetcher.IndexFetcher")
 def test_fetch_all_indices_respects_max_symbols_per_index(
     mock_index_fetcher_cls, _mock_indices, monkeypatch
 ):
@@ -209,7 +209,7 @@ def test_fetch_all_indices_respects_max_symbols_per_index(
 
     monkeypatch.setattr(fetcher, "fetch_symbol_data", fake_fetch)
     monkeypatch.setenv("STOCK_FETCH_MAX_WORKERS", "1")
-    monkeypatch.setattr("src.services.data_fetcher.time.sleep", lambda _seconds: None)
+    monkeypatch.setattr("markethelm.services.data_fetcher.time.sleep", lambda _seconds: None)
 
     result = fetcher.fetch_all_indices(use_screener=False, max_symbols_per_index=5)
 
@@ -217,9 +217,9 @@ def test_fetch_all_indices_respects_max_symbols_per_index(
     assert len(result["S&P 500"]) == 5
 
 
-@patch("src.services.data_fetcher.get_indices_to_track", return_value=["S&P 500"])
-@patch("src.services.data_fetcher.IndexFetcher")
-@patch("src.services.stock_screener.StockScreener")
+@patch("markethelm.services.data_fetcher.get_indices_to_track", return_value=["S&P 500"])
+@patch("markethelm.services.data_fetcher.IndexFetcher")
+@patch("markethelm.services.stock_screener.StockScreener")
 def test_fetch_all_indices_screens_when_more_than_20_symbols(
     mock_screener_cls, mock_index_fetcher_cls, _mock_indices, monkeypatch
 ):
@@ -240,7 +240,7 @@ def test_fetch_all_indices_screens_when_more_than_20_symbols(
         lambda symbol, **_kwargs: {"symbol": symbol, "close": 10.0},
     )
     monkeypatch.setenv("STOCK_FETCH_MAX_WORKERS", "1")
-    monkeypatch.setattr("src.services.data_fetcher.time.sleep", lambda _seconds: None)
+    monkeypatch.setattr("markethelm.services.data_fetcher.time.sleep", lambda _seconds: None)
 
     result = fetcher.fetch_all_indices(use_screener=True)
 
@@ -250,9 +250,9 @@ def test_fetch_all_indices_screens_when_more_than_20_symbols(
     assert all(row["index_name"] == "S&P 500" for row in result["S&P 500"])
 
 
-@patch("src.services.data_fetcher.get_indices_to_track", return_value=["S&P 500"])
-@patch("src.services.data_fetcher.IndexFetcher")
-@patch("src.services.stock_screener.StockScreener")
+@patch("markethelm.services.data_fetcher.get_indices_to_track", return_value=["S&P 500"])
+@patch("markethelm.services.data_fetcher.IndexFetcher")
+@patch("markethelm.services.stock_screener.StockScreener")
 def test_fetch_all_indices_falls_back_when_screener_raises(
     mock_screener_cls, mock_index_fetcher_cls, _mock_indices, monkeypatch
 ):
@@ -275,7 +275,7 @@ def test_fetch_all_indices_falls_back_when_screener_raises(
 
     monkeypatch.setattr(fetcher, "fetch_symbol_data", fake_fetch)
     monkeypatch.setenv("STOCK_FETCH_MAX_WORKERS", "1")
-    monkeypatch.setattr("src.services.data_fetcher.time.sleep", lambda _seconds: None)
+    monkeypatch.setattr("markethelm.services.data_fetcher.time.sleep", lambda _seconds: None)
 
     result = fetcher.fetch_all_indices(use_screener=True, max_symbols_per_index=5)
 
@@ -283,9 +283,9 @@ def test_fetch_all_indices_falls_back_when_screener_raises(
     assert [row["symbol"] for row in result["S&P 500"]] == fetched
 
 
-@patch("src.services.data_fetcher.get_indices_to_track", return_value=["S&P 500"])
-@patch("src.services.data_fetcher.IndexFetcher")
-@patch("src.services.stock_screener.StockScreener")
+@patch("markethelm.services.data_fetcher.get_indices_to_track", return_value=["S&P 500"])
+@patch("markethelm.services.data_fetcher.IndexFetcher")
+@patch("markethelm.services.stock_screener.StockScreener")
 def test_fetch_all_indices_skips_screener_when_20_or_fewer_symbols(
     mock_screener_cls, mock_index_fetcher_cls, _mock_indices, monkeypatch
 ):
@@ -304,7 +304,7 @@ def test_fetch_all_indices_skips_screener_when_20_or_fewer_symbols(
 
     monkeypatch.setattr(fetcher, "fetch_symbol_data", fake_fetch)
     monkeypatch.setenv("STOCK_FETCH_MAX_WORKERS", "1")
-    monkeypatch.setattr("src.services.data_fetcher.time.sleep", lambda _seconds: None)
+    monkeypatch.setattr("markethelm.services.data_fetcher.time.sleep", lambda _seconds: None)
 
     result = fetcher.fetch_all_indices(use_screener=True)
 

@@ -4,16 +4,16 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.workflows.tracker import StockTrackerWorkflow
+from markethelm.workflows.tracker import StockTrackerWorkflow
 
 
 @pytest.fixture
 def fetch_workflow():
     with (
-        patch("src.workflows.tracker.get_indices_to_track", return_value=["S&P 500"]),
-        patch("src.workflows.tracker.StockDataFetcher"),
-        patch("src.workflows.tracker.DataStorage"),
-        patch("src.workflows.tracker.AlertEngine") as mock_alert,
+        patch("markethelm.workflows.tracker.get_indices_to_track", return_value=["S&P 500"]),
+        patch("markethelm.workflows.tracker.StockDataFetcher"),
+        patch("markethelm.workflows.tracker.DataStorage"),
+        patch("markethelm.workflows.tracker.AlertEngine") as mock_alert,
     ):
         mock_alert.from_config.return_value = None
 
@@ -46,7 +46,7 @@ def test_fetch_watch_symbols_survives_non_dict_rows_without_top_n(
     fetch_workflow.fetcher = mock_fetcher
 
     with patch(
-        "src.alerts.alert_paths.get_enabled_watch_symbols",
+        "markethelm.alerts.alert_paths.get_enabled_watch_symbols",
         return_value=["WATCH"],
     ):
         result = fetch_workflow._fetch_data(use_screener=False, top_n_stocks=None)

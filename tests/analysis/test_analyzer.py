@@ -7,7 +7,7 @@ from datetime import date
 
 import pandas as pd
 
-from src.analysis.analyzer import StockAnalyzer
+from markethelm.analysis.analyzer import StockAnalyzer
 
 
 class TestStockAnalyzer(unittest.TestCase):

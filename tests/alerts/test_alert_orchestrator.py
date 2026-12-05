@@ -4,11 +4,11 @@ from unittest.mock import patch
 
 import pytest
 
-from src.alerts.alert_orchestrator import run_orchestrator_tick
-from src.storage.alert_jobs import JOB_EVALUATE_SYMBOL, pending_job_count
-from src.storage.alert_watches import sync_watches_from_config
-from src.storage.database import init_database
-from src.storage.users import create_user
+from markethelm.alerts.alert_orchestrator import run_orchestrator_tick
+from markethelm.storage.alert_jobs import JOB_EVALUATE_SYMBOL, pending_job_count
+from markethelm.storage.alert_watches import sync_watches_from_config
+from markethelm.storage.database import init_database
+from markethelm.storage.users import create_user
 
 
 @pytest.fixture
@@ -44,7 +44,7 @@ class TestAlertOrchestrator:
         assert result["enqueued"] == 0
         assert "No enabled watches" in (result["message"] or "")
 
-    @patch("src.alerts.alert_orchestrator.load_market_snapshot")
+    @patch("markethelm.alerts.alert_orchestrator.load_market_snapshot")
     def test_enqueues_symbol_jobs(self, mock_snapshot, db_user):
         sync_watches_from_config(
             db_user,
@@ -60,7 +60,7 @@ class TestAlertOrchestrator:
         assert result["last_data_date"] == "2026-06-09"
         assert pending_job_count([JOB_EVALUATE_SYMBOL]) == 1
 
-    @patch("src.alerts.alert_orchestrator.load_market_snapshot")
+    @patch("markethelm.alerts.alert_orchestrator.load_market_snapshot")
     def test_no_market_data_message(self, mock_snapshot, db_user):
         sync_watches_from_config(
             db_user,
@@ -79,7 +79,7 @@ class TestAlertOrchestrator:
         assert pending_job_count([JOB_EVALUATE_SYMBOL]) == 0
         mock_snapshot.assert_called_once_with(["AAPL"], fetch_missing_quotes=True)
 
-    @patch("src.alerts.alert_orchestrator.load_market_snapshot")
+    @patch("markethelm.alerts.alert_orchestrator.load_market_snapshot")
     def test_skips_watched_symbols_without_prices(self, mock_snapshot, db_user):
         sync_watches_from_config(
             db_user,
@@ -97,7 +97,7 @@ class TestAlertOrchestrator:
         assert pending_job_count([JOB_EVALUATE_SYMBOL]) == 1
         mock_snapshot.assert_called_once_with(["AAPL", "MSFT"], fetch_missing_quotes=True)
 
-    @patch("src.alerts.alert_orchestrator.load_market_snapshot")
+    @patch("markethelm.alerts.alert_orchestrator.load_market_snapshot")
     def test_no_priced_symbols_when_prices_do_not_match_watches(self, mock_snapshot, db_user):
         sync_watches_from_config(
             db_user,

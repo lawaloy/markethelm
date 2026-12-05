@@ -4,11 +4,11 @@ from unittest.mock import patch
 
 import pytest
 
-from src.alerts.job_processor import process_job_queue
-from src.storage.alert_jobs import JOB_EVALUATE_SYMBOL, enqueue_job, pending_job_count
-from src.storage.alert_watches import get_last_triggered, sync_watches_from_config
-from src.storage.database import init_database
-from src.storage.users import create_user
+from markethelm.alerts.job_processor import process_job_queue
+from markethelm.storage.alert_jobs import JOB_EVALUATE_SYMBOL, enqueue_job, pending_job_count
+from markethelm.storage.alert_watches import get_last_triggered, sync_watches_from_config
+from markethelm.storage.database import init_database
+from markethelm.storage.users import create_user
 
 
 @pytest.fixture
@@ -49,7 +49,7 @@ def test_overlapping_evaluates_deliver_once_under_cooldown(db_user) -> None:
     enqueue_job(JOB_EVALUATE_SYMBOL, {"symbol": "AAPL", "price": 150.0, "tick_id": "t1"})
     enqueue_job(JOB_EVALUATE_SYMBOL, {"symbol": "AAPL", "price": 149.0, "tick_id": "t2"})
 
-    with patch("src.alerts.alert_engine.LogNotifier.send", return_value=True) as mock_send:
+    with patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=True) as mock_send:
         stats = process_job_queue("overlap-worker")
 
     assert stats["evaluated"] == 2
@@ -66,7 +66,7 @@ def test_overlapping_evaluates_still_multi_deliver_with_zero_cooldown(db_user) -
     enqueue_job(JOB_EVALUATE_SYMBOL, {"symbol": "AAPL", "price": 150.0, "tick_id": "t1"})
     enqueue_job(JOB_EVALUATE_SYMBOL, {"symbol": "AAPL", "price": 149.0, "tick_id": "t2"})
 
-    with patch("src.alerts.alert_engine.LogNotifier.send", return_value=True) as mock_send:
+    with patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=True) as mock_send:
         stats = process_job_queue("overlap-worker-zero")
 
     assert stats["evaluated"] == 2

@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import pytest
 
-from src.core.logger import configure_logging, get_logger, setup_logger
+from markethelm.core.logger import configure_logging, get_logger, setup_logger
 
 
 def owned_handlers():
@@ -91,8 +91,8 @@ def test_configuration_is_idempotent_across_modules_and_threads(tmp_path, capsys
     with ThreadPoolExecutor(max_workers=8) as executor:
         list(executor.map(lambda _: configure_logging(log_dir=tmp_path), range(16)))
     assert len(owned_handlers()) == 3
-    get_logger("src.alerts.test").info("worker event")
-    get_logger("dashboard.backend.test").info("API event")
+    get_logger("markethelm.alerts.test").info("worker event")
+    get_logger("markethelm.dashboard.test").info("API event")
     console = capsys.readouterr().err
     assert console.count("worker event") == 1
     assert console.count("API event") == 1
@@ -118,9 +118,9 @@ def test_force_closes_only_owned_handlers_and_preserves_external_capture(tmp_pat
 @pytest.mark.parametrize("failure", ["mkdir", "file"])
 def test_unwritable_files_keep_console_logging(tmp_path, capsys, failure):
     target = (
-        "src.core.logger.Path.mkdir"
+        "markethelm.core.logger.Path.mkdir"
         if failure == "mkdir"
-        else "src.core.logger.logging.FileHandler"
+        else "markethelm.core.logger.logging.FileHandler"
     )
     with patch(target, side_effect=OSError("read-only")):
         configure_logging(log_dir=tmp_path)
@@ -181,9 +181,9 @@ def test_project_modules_use_the_shared_logging_api():
     """Keep new modules from silently reintroducing independent logging setups."""
     root = Path(__file__).resolve().parents[2]
     violations = []
-    for directory in ("src", "dashboard/backend", "scripts"):
+    for directory in ("markethelm", "scripts"):
         for path in (root / directory).rglob("*.py"):
-            if path == root / "src/core/logger.py":
+            if path == root / "markethelm/core/logger.py":
                 continue
             tree = ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
             for node in ast.walk(tree):
@@ -201,4 +201,6 @@ def test_project_modules_use_the_shared_logging_api():
                     and node.func.id == "setup_logger"
                 ):
                     violations.append(str(path.relative_to(root)))
-    assert not violations, f"Use src.core.logger instead of independent logging: {violations}"
+    assert (
+        not violations
+    ), f"Use markethelm.core.logger instead of independent logging: {violations}"

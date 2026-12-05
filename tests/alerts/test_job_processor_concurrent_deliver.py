@@ -9,16 +9,16 @@ from unittest.mock import patch
 
 import pytest
 
-from src.alerts.job_processor import _process_deliver
-from src.storage.alert_jobs import JOB_DELIVER, enqueue_job
-from src.storage.alert_watches import (
+from markethelm.alerts.job_processor import _process_deliver
+from markethelm.storage.alert_jobs import JOB_DELIVER, enqueue_job
+from markethelm.storage.alert_watches import (
     get_last_triggered,
     restore_trigger_claim,
     sync_watches_from_config,
     try_claim_trigger,
 )
-from src.storage.database import init_database
-from src.storage.users import create_user
+from markethelm.storage.database import init_database
+from markethelm.storage.users import create_user
 
 
 @pytest.fixture
@@ -91,7 +91,7 @@ def test_concurrent_deliver_jobs_notify_once_under_cooldown(db_user) -> None:
         barrier.wait(timeout=5)
         return _process_deliver(job)
 
-    with patch("src.alerts.alert_engine.LogNotifier.send", return_value=True) as mock_send:
+    with patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=True) as mock_send:
         with ThreadPoolExecutor(max_workers=2) as pool:
             futures = [
                 pool.submit(racing_deliver, job_a),
@@ -126,7 +126,7 @@ def test_failed_concurrent_claim_restores_trigger_for_retry(db_user) -> None:
         "payload": {"user_id": db_user, "alert_id": "aapl-low", "event": event},
     }
 
-    with patch("src.alerts.alert_engine.LogNotifier.send", return_value=False):
+    with patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=False):
         with pytest.raises(RuntimeError, match="Delivery failed"):
             _process_deliver(job)
 
@@ -169,7 +169,7 @@ def test_failed_older_restore_does_not_redeliver_newer_event(db_user) -> None:
     assert claimed is True
     assert previous is None
 
-    with patch("src.alerts.alert_engine.LogNotifier.send", return_value=True) as mock_send:
+    with patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=True) as mock_send:
         assert _process_deliver(newer_job) is True
         assert mock_send.call_count == 1
         assert get_last_triggered(db_user, "aapl-low") == newer_ts

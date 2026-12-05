@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from src.analysis.forecast_scoring import score_prediction
+from markethelm.analysis.forecast_scoring import score_prediction
 
 
 def test_point_forecast_scores_error_band_and_brier():

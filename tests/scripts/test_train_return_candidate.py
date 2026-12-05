@@ -7,8 +7,8 @@ import sys
 from collections import defaultdict
 from datetime import datetime, timezone
 
-from src.storage.market_bars import market_bars_connection, upsert_market_bars
-from src.storage.projections_store import upsert_projections
+from markethelm.storage.market_bars import market_bars_connection, upsert_market_bars
+from markethelm.storage.projections_store import upsert_projections
 from tests.helpers.forecasts import projection, stock, training_samples
 
 

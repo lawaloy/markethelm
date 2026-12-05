@@ -4,15 +4,15 @@ import json
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
-import src.storage.alert_watches as alert_watches
-from src.storage.alert_watches import (
+import markethelm.storage.alert_watches as alert_watches
+from markethelm.storage.alert_watches import (
     list_enabled_symbols,
     list_watches_for_symbol,
     sync_watches_from_config,
 )
-from src.storage.database import get_connection, init_database
-from src.storage.user_alerts import load_user_alerts_config, save_user_alerts_config
-from src.storage.users import create_user
+from markethelm.storage.database import get_connection, init_database
+from markethelm.storage.user_alerts import load_user_alerts_config, save_user_alerts_config
+from markethelm.storage.users import create_user
 
 
 def _price_config(alert_id: str, symbol: str) -> dict:

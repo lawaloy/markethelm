@@ -2,7 +2,7 @@
 
 import pytest
 
-from src.alerts.alert_rules import evaluate_price_threshold, evaluate_screening_match
+from markethelm.alerts.alert_rules import evaluate_price_threshold, evaluate_screening_match
 
 
 class TestEvaluatePriceThresholdShapes:

@@ -2,7 +2,7 @@
 
 from unittest.mock import Mock, patch
 
-from src.services.api_client import FinnhubClient
+from markethelm.services.api_client import FinnhubClient
 
 
 def _client_with_quote(quote: dict) -> FinnhubClient:

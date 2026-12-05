@@ -4,11 +4,11 @@ from unittest.mock import patch
 
 import pytest
 
-from src.alerts.job_processor import process_job_queue
-from src.storage.alert_jobs import JOB_DELIVER, enqueue_job, pending_job_count
-from src.storage.alert_watches import get_last_triggered, sync_watches_from_config
-from src.storage.database import get_connection, init_database
-from src.storage.users import create_user
+from markethelm.alerts.job_processor import process_job_queue
+from markethelm.storage.alert_jobs import JOB_DELIVER, enqueue_job, pending_job_count
+from markethelm.storage.alert_watches import get_last_triggered, sync_watches_from_config
+from markethelm.storage.database import get_connection, init_database
+from markethelm.storage.users import create_user
 
 
 @pytest.fixture
@@ -87,7 +87,7 @@ def test_deliver_skips_unparseable_trigger_row_without_blocking_sibling(
         },
     )
 
-    with patch("src.alerts.alert_engine.LogNotifier.send", return_value=True) as mock_send:
+    with patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=True) as mock_send:
         stats = process_job_queue("test-worker")
 
     assert stats == {"evaluated": 0, "delivered": 1, "failed": 0}

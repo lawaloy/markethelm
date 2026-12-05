@@ -4,11 +4,11 @@ from unittest.mock import patch
 
 import pytest
 
-from src.alerts.job_processor import _process_deliver, process_job_queue
-from src.storage.alert_jobs import JOB_DELIVER, STATUS_COMPLETED, claim_jobs, enqueue_job
-from src.storage.alert_watches import sync_watches_from_config
-from src.storage.database import get_connection, init_database
-from src.storage.users import create_user
+from markethelm.alerts.job_processor import _process_deliver, process_job_queue
+from markethelm.storage.alert_jobs import JOB_DELIVER, STATUS_COMPLETED, claim_jobs, enqueue_job
+from markethelm.storage.alert_watches import sync_watches_from_config
+from markethelm.storage.database import get_connection, init_database
+from markethelm.storage.users import create_user
 
 
 @pytest.fixture
@@ -65,7 +65,7 @@ def test_stale_retry_skips_when_event_timestamp_unusable(db_user, timestamp) -> 
     claimed = claim_jobs([JOB_DELIVER], "first-attempt")
     assert claimed[0]["id"] == job_id
 
-    with patch("src.alerts.alert_engine.LogNotifier.send", return_value=True) as mock_send:
+    with patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=True) as mock_send:
         # First attempt has no last_triggered yet — deliver once.
         assert _process_deliver(claimed[0]) is True
         assert mock_send.call_count == 1
@@ -113,7 +113,7 @@ def test_stale_retry_still_delivers_when_no_prior_trigger(db_user) -> None:
             ("2000-01-01T00:00:00+00:00", job_id),
         )
 
-    with patch("src.alerts.alert_engine.LogNotifier.send", return_value=True) as mock_send:
+    with patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=True) as mock_send:
         stats = process_job_queue("recovery-worker")
 
     assert stats == {"evaluated": 0, "delivered": 1, "failed": 0}

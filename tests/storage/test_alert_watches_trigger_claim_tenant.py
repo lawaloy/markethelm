@@ -12,13 +12,13 @@ from __future__ import annotations
 
 import pytest
 
-from src.storage.alert_watches import (
+from markethelm.storage.alert_watches import (
     get_last_triggered,
     restore_trigger_claim,
     try_claim_trigger,
 )
-from src.storage.database import init_database
-from src.storage.users import create_user
+from markethelm.storage.database import init_database
+from markethelm.storage.users import create_user
 
 
 @pytest.fixture

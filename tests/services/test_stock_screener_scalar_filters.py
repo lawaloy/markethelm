@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from src.services.stock_screener import StockScreener
+from markethelm.services.stock_screener import StockScreener
 
 
 def _defaults() -> dict:

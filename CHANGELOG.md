@@ -11,7 +11,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **Finnhub key out of URLs and logs:** The Finnhub client sends the key in the
+  `X-Finnhub-Token` header instead of the `token=` query parameter, and MarketHelm's
+  log handlers redact tokens, API keys, passwords, URL credentials and known secret
+  environment values in messages and tracebacks.
+
 ### Fixed
+
+- **Wheel ships the dashboard:** `pip install markethelm` now includes the built SPA
+  (`markethelm/dashboard/static/`); the 0.4.0 wheel served only the API. CI and
+  `publish.yml` build the wheel, install it in a fresh virtualenv, and fail unless
+  `GET /` serves the dashboard.
+- **RSI history on plans without candles:** Finnhub `stock/candle` is a premium
+  endpoint. On 401/403 or an access error, RSI skips provider candles for six hours
+  with one warning and uses saved `market_bars`; `MARKETHELM_PROVIDER_CANDLES=off`
+  disables the request. RSI alerts name their history source.
+- **Hosted collection session date:** `collect-market-data` stores bars, projections
+  and summaries under the claimed XNYS session date, and freshness checks require it,
+  so weekend or east-of-UTC runs no longer file Friday quotes under a weekend key.
+- **Dependency automation:** Auto-finish updates a PR that fell behind `main` during
+  merge, stops with `automerge-blocked` on conflicts, exits early while required
+  workflows still run, and retries when GitHub reports the base branch moved.
+- **Dependency audits:** Patched `cross-spawn` (ESLint tooling) and DOMPurify
+  (dashboard) lockfile resolutions that blocked CI.
 
 - **README on PyPI:** Use absolute GitHub links and raw image URLs in the README so
   the package description renders on PyPI and TestPyPI.
@@ -26,6 +50,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Single `markethelm` package:** `src/` moved to `markethelm/` and
+  `dashboard/backend/` to `markethelm/dashboard/`, so installs no longer add generic
+  top-level `src` and `dashboard` packages. Imports are `markethelm.*` (for example
+  `markethelm.cli.commands`, `markethelm.dashboard.main:app`); there are no aliases
+  for the old paths.
+- **Dependabot:** Weekly grouped updates (one pip PR for both manifests) instead of
+  daily runs.
 - **Manual publish is TestPyPI-only:** A manual run of `publish.yml` has no environment choice and
   publishes a unique dev version (`scripts/dev_version.py`, next patch plus `.dev<run number>`, for
   example `0.3.8.dev42`) to TestPyPI, so each test adds a new version. PyPI is reached only by a
@@ -52,6 +83,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Paper-trading risk decisions:** Fail-closed risk checks for proposed paper
+  trades with account-scoped state, persisted decision history and an authenticated
+  read-only API. Paper accounts are disabled by default; there is no order or broker path.
+- **Disclaimers:** "Not investment advice" in the README, a persistent dashboard
+  footer, the sign-up form, and alert emails and Slack/Discord messages.
+- **Data provider decision record:** [docs/DATA_PROVIDERS.md](docs/DATA_PROVIDERS.md)
+  summarizes Finnhub's terms and the options; the decision is pending.
+- **Forecast test coverage:** Locked prospective scoring, ledger input validation,
+  due-outcome collection on failed screens, and collector misconfiguration checks.
 - **Market bars:** Durable daily quote storage via schema migration 6 when
   `MARKETHELM_DATABASE_URL` is set, otherwise `DATA_DIR/market_bars.sqlite`.
 - **Projections / summaries store:** Schema migration 7 adds `projections` and
@@ -85,6 +125,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Execution:** Broker integration and automated order placement.
 
 ## [0.4.0] - 2026-11-06
+
+### Added
+
+- **Scheduled hosted collection:** `markethelm collect-market-data` (one-shot or
+  supervised loop) collects after the XNYS close with retry limits, run leases and
+  restart recovery; `/health/market-data` and `--check` report stale data.
+- **Immutable forecast ledger:** Each live forecast, its inputs, model version and
+  protocol are recorded append-only (schema migration 9) next to unchanged-price and
+  direction benchmarks; `markethelm forecasts report|score` scores exact-session outcomes.
+- **Shadow ridge model:** `ridge-return-v1`, a frozen ridge return candidate, runs
+  alongside live forecasts for evidence only; the active heuristic is unchanged.
+- **Calibration benchmarks:** Frozen temporal calibration studies compare
+  projections with reference forecasts (`scripts/projection_baseline.py validate`).
 
 ### Changed
 

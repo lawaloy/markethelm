@@ -2,7 +2,7 @@
 
 from unittest.mock import MagicMock
 
-from src.alerts.alert_engine import AlertEngine
+from markethelm.alerts.alert_engine import AlertEngine
 
 
 def _screening_alert(**overrides):

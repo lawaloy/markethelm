@@ -2,14 +2,14 @@
 
 import pytest
 
-from src.storage.alert_watches import (
+from markethelm.storage.alert_watches import (
     InvalidAlertWatchConfig,
     list_watches_for_symbol,
     validate_watches_config,
 )
-from src.storage.database import init_database
-from src.storage.user_alerts import save_user_alerts_config
-from src.storage.users import create_user
+from markethelm.storage.database import init_database
+from markethelm.storage.user_alerts import save_user_alerts_config
+from markethelm.storage.users import create_user
 
 
 @pytest.fixture

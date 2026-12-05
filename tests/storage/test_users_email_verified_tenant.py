@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import pytest
 
-from src.storage.database import get_connection, init_database
-from src.storage.users import (
+from markethelm.storage.database import get_connection, init_database
+from markethelm.storage.users import (
     create_user,
     get_user_by_id,
     mark_email_verified,

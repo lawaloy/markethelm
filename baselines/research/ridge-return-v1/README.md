@@ -17,7 +17,7 @@ September 29–October 8, purges 855 unavailable earlier outcomes, and reserves
 October 16, 19, 20, 21 and 22 (856 cases) for diagnosis. The full split, training
 fingerprint, equal-session comparisons and per-session errors are in
 [diagnostic.json](diagnostic.json); the packaged artifact is
-[ridge_return_v1.json](../../../src/analysis/models/ridge_return_v1.json).
+[ridge_return_v1.json](../../../markethelm/analysis/models/ridge_return_v1.json).
 
 Candidate mean absolute price error is 3.915%, versus 4.038% for the incumbent
 and 3.950% for unchanged price. Equal-session improvement is 3.024% and 0.884%

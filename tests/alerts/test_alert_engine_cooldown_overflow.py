@@ -3,8 +3,8 @@
 from datetime import datetime, timezone
 from unittest.mock import MagicMock, patch
 
-from src.alerts.alert_engine import AlertEngine
-from src.alerts.job_processor import _within_cooldown
+from markethelm.alerts.alert_engine import AlertEngine
+from markethelm.alerts.job_processor import _within_cooldown
 
 
 def _price_alert(**overrides):
@@ -59,7 +59,7 @@ def test_engine_evaluate_continues_after_huge_cooldown_sibling() -> None:
 
 
 def test_job_processor_within_cooldown_overflow_treats_as_cooling() -> None:
-    with patch("src.alerts.job_processor.UserAlertStorage") as storage_cls:
+    with patch("markethelm.alerts.job_processor.UserAlertStorage") as storage_cls:
         storage = storage_cls.return_value
         storage.get_last_triggered.return_value = datetime.now(timezone.utc)
         assert _within_cooldown("user-1", "alert-1", 10**15) is True

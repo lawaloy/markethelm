@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from src.storage.database import (
+from markethelm.storage.database import (
     _MIGRATIONS,
     LATEST_SCHEMA_VERSION,
     POSTGRES_WRITE_MUTEX_KEY,
@@ -174,9 +174,9 @@ class TestDatabaseBackend:
         """Hosted boot without psycopg must fail closed with an actionable error."""
         monkeypatch.setenv("MARKETHELM_DATABASE_URL", "postgresql://db.example/markethelm")
 
-        monkeypatch.setattr("src.storage.database.psycopg", None)
+        monkeypatch.setattr("markethelm.storage.database.psycopg", None)
         monkeypatch.setattr(
-            "src.storage.database._psycopg_import_error",
+            "markethelm.storage.database._psycopg_import_error",
             ImportError("simulated missing psycopg"),
         )
         with pytest.raises(RuntimeError, match="requires Psycopg"):
@@ -191,7 +191,7 @@ class TestInitDatabase:
 
     def test_default_database_path_under_user_config(self, monkeypatch, tmp_path):
         monkeypatch.setattr(
-            "src.storage.database.user_config_dir",
+            "markethelm.storage.database.user_config_dir",
             lambda: tmp_path,
         )
         assert default_database_path() == tmp_path / "markethelm.db"

@@ -19,20 +19,20 @@ import pytest
 from fastapi.testclient import TestClient
 from requests.adapters import HTTPAdapter
 
-import src.storage.market_refresh as refresh_store
-import src.workflows.market_refresh as refresh_worker
-from dashboard.backend.main import app
-from src.analysis.backtesting import backtest_data_dir
-from src.analysis.forward_evaluation import forward_report
-from src.analysis.market_calendar import get_market_calendar
-from src.analysis.return_candidate import MODEL_VERSION, bundled_candidate
-from src.cli.commands import main as cli_main
-from src.core.market_refresh import MarketRefreshSettings
-from src.storage.database import init_database
-from src.storage.forecast_ledger import ledger_snapshot
-from src.storage.market_bars import list_market_bar_dates
-from src.storage.projections_store import list_projection_dates
-from src.workflows.tracker import StockTrackerWorkflow
+import markethelm.storage.market_refresh as refresh_store
+import markethelm.workflows.market_refresh as refresh_worker
+from markethelm.analysis.backtesting import backtest_data_dir
+from markethelm.analysis.forward_evaluation import forward_report
+from markethelm.analysis.market_calendar import get_market_calendar
+from markethelm.analysis.return_candidate import MODEL_VERSION, bundled_candidate
+from markethelm.cli.commands import main as cli_main
+from markethelm.core.market_refresh import MarketRefreshSettings
+from markethelm.dashboard.main import app
+from markethelm.storage.database import init_database
+from markethelm.storage.forecast_ledger import ledger_snapshot
+from markethelm.storage.market_bars import list_market_bar_dates
+from markethelm.storage.projections_store import list_projection_dates
+from markethelm.workflows.tracker import StockTrackerWorkflow
 
 
 class _FinnhubStub(ThreadingHTTPServer):
@@ -59,6 +59,11 @@ class _FinnhubHandler(BaseHTTPRequestHandler):
 
         if parsed.path != "/api/v1/quote":
             self.send_error(404)
+            return
+
+        # The key must arrive as a header, never as a loggable query parameter.
+        if "token" in parse_qs(parsed.query) or not self.headers.get("X-Finnhub-Token"):
+            self.send_error(401)
             return
 
         if symbol == "THROTTLED" and attempt == 1:
@@ -138,14 +143,14 @@ def _workflow(
     monkeypatch.setenv("MARKETHELM_ALERTS_CONFIG", str(tmp_path / "no-alerts.json"))
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.delenv("MARKETHELM_DATABASE_URL", raising=False)
-    monkeypatch.setattr("src.services.data_fetcher.get_indices_to_track", lambda: ["TEST"])
-    monkeypatch.setattr("src.workflows.tracker.get_indices_to_track", lambda: ["TEST"])
+    monkeypatch.setattr("markethelm.services.data_fetcher.get_indices_to_track", lambda: ["TEST"])
+    monkeypatch.setattr("markethelm.workflows.tracker.get_indices_to_track", lambda: ["TEST"])
     monkeypatch.setattr(
-        "src.services.data_fetcher.IndexFetcher.get_index_symbols",
+        "markethelm.services.data_fetcher.IndexFetcher.get_index_symbols",
         lambda _self, _index: symbols,
     )
     monkeypatch.setattr(
-        "src.services.api_client.time",
+        "markethelm.services.api_client.time",
         SimpleNamespace(time=time.time, sleep=lambda _seconds: None),
     )
     workflow = StockTrackerWorkflow(include_profile=False, load_alerts=load_alerts)
@@ -156,9 +161,9 @@ def _workflow(
     # Keep the integration test quick while still exercising a real socket timeout.
     session_get = client.session.get
 
-    def short_get(url, *, params, timeout):
+    def short_get(url, *, params, headers, timeout):
         del timeout
-        return session_get(url, params=params, timeout=0.5)
+        return session_get(url, params=params, headers=headers, timeout=0.5)
 
     monkeypatch.setattr(client.session, "get", short_get)
     return workflow
@@ -197,7 +202,7 @@ def test_total_provider_failure_reaches_nonzero_cli_exit(monkeypatch, tmp_path):
         workflow = _workflow(monkeypatch, tmp_path, server, ["MALFORMED", "DROPPED", "TIMEOUT"])
         monkeypatch.setattr("sys.argv", ["markethelm", "--no-screener", "--quote-only"])
 
-        with patch("src.cli.commands.StockTrackerWorkflow", return_value=workflow):
+        with patch("markethelm.cli.commands.StockTrackerWorkflow", return_value=workflow):
             exit_code = cli_main()
 
     assert exit_code == 1
@@ -216,7 +221,7 @@ def test_scheduled_collection_populates_hosted_db_and_survives_restart(monkeypat
     with _finnhub_stub() as server:
         server.quote_timestamp = int(get_market_calendar().session_close(session).timestamp())
         with patch(
-            "src.workflows.tracker.AlertEngine.from_config",
+            "markethelm.workflows.tracker.AlertEngine.from_config",
             side_effect=AssertionError("collector must not load local delivery configuration"),
         ):
             workflow = _workflow(
@@ -306,11 +311,11 @@ def test_forward_ledger_collects_due_outcome_after_symbol_leaves_screener(
             value = clock["now"]
             return value.astimezone(tz) if tz else value.replace(tzinfo=None)
 
-    monkeypatch.setattr("src.services.api_client.datetime", FrozenDateTime)
-    monkeypatch.setattr("src.analysis.projector.datetime", FrozenDateTime)
-    monkeypatch.setattr("src.storage.forecast_ledger.utc_now", lambda: clock["now"])
+    monkeypatch.setattr("markethelm.services.api_client.datetime", FrozenDateTime)
+    monkeypatch.setattr("markethelm.analysis.projector.datetime", FrozenDateTime)
+    monkeypatch.setattr("markethelm.storage.forecast_ledger.utc_now", lambda: clock["now"])
     monkeypatch.setattr(
-        "src.storage.data_storage._data_date_for_filename", lambda: clock["now"].date()
+        "markethelm.storage.data_storage._data_date_for_filename", lambda: clock["now"].date()
     )
     symbols = ["GOOD"]
     with _finnhub_stub() as server:

@@ -7,7 +7,7 @@ the process lifetime and skip ``stock/profile2`` after the 24h window.
 
 from unittest.mock import Mock, patch
 
-from src.services.api_client import FinnhubClient
+from markethelm.services.api_client import FinnhubClient
 
 
 def _client() -> FinnhubClient:
@@ -28,7 +28,7 @@ def test_get_company_profile_refetches_when_ttl_expires() -> None:
 
     # Comparison is strict ``< ttl``, so an entry exactly 24h old is expired.
     now = cached_at + client._profile_cache_ttl
-    with patch("src.services.api_client.time.time", return_value=now):
+    with patch("markethelm.services.api_client.time.time", return_value=now):
         with patch.object(client, "_make_request", return_value=fresh) as make_request:
             profile = client.get_company_profile("aapl")
 
@@ -42,7 +42,7 @@ def test_get_company_profile_fetches_on_cache_miss() -> None:
     fresh = {"name": "Microsoft", "exchange": "NASDAQ"}
     now = 1_700_000_000.0
 
-    with patch("src.services.api_client.time.time", return_value=now):
+    with patch("markethelm.services.api_client.time.time", return_value=now):
         with patch.object(client, "_make_request", return_value=fresh) as make_request:
             profile = client.get_company_profile("MSFT")
 

@@ -4,7 +4,7 @@ import json
 from datetime import datetime, timedelta
 from unittest.mock import MagicMock
 
-from src.services.index_fetcher import IndexFetcher
+from markethelm.services.index_fetcher import IndexFetcher
 
 
 def test_get_index_symbols_routes_aliases_and_unknown(tmp_path, monkeypatch):

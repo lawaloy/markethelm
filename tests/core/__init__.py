@@ -1,1 +1,1 @@
-"""Tests for src.core modules."""
+"""Tests for markethelm.core modules."""

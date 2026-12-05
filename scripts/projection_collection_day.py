@@ -14,8 +14,8 @@ try:
 except ImportError:  # run as ``python scripts/<name>.py``: repo root not on sys.path yet
     import _repo_path
 
-from src.analysis.market_calendar import DEFAULT_CALENDAR, get_market_calendar
-from src.core.logger import configure_logging
+from markethelm.analysis.market_calendar import DEFAULT_CALENDAR, get_market_calendar
+from markethelm.core.logger import configure_logging
 
 ROOT = _repo_path.ROOT
 
