@@ -35,7 +35,7 @@ def test_alerts_health_remains_open_without_auth(client, multi_user_env):
 def test_alerts_health_still_ok_with_bearer(client, multi_user_env):
     reg = client.post(
         "/api/auth/register",
-        json={"email": "health@example.com", "password": "password123"},
+        json={"accept_terms": True, "email": "health@example.com", "password": "password123"},
     )
     assert reg.status_code == 200
     token = reg.json()["access_token"]

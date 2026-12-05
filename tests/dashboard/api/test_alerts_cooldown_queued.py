@@ -41,7 +41,7 @@ def client(multi_user_env):
 def _register(client, email: str) -> tuple[str, str]:
     response = client.post(
         "/api/auth/register",
-        json={"email": email, "password": "password123"},
+        json={"accept_terms": True, "email": email, "password": "password123"},
     )
     assert response.status_code == 200
     body = response.json()

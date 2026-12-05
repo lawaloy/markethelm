@@ -316,6 +316,32 @@ export interface User {
   id: string;
   email: string;
   created_at: string;
+  email_verified?: boolean;
+  terms_version?: string | null;
+  terms_accepted_at?: string | null;
+}
+
+export type LegalDocumentKind = 'terms' | 'privacy';
+
+export type LegalBlock =
+  | { type: 'heading'; text: string }
+  | { type: 'paragraph'; text: string }
+  | { type: 'list'; items: string[] };
+
+export interface LegalDocument {
+  kind: LegalDocumentKind;
+  title: string;
+  version: string;
+  draft: boolean;
+  blocks: LegalBlock[];
+  unset_settings: string[];
+}
+
+export interface RegisterRequest {
+  email: string;
+  password: string;
+  accept_terms: boolean;
+  terms_version?: string;
 }
 
 export interface AuthResponse {

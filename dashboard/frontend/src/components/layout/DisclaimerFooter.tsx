@@ -1,4 +1,8 @@
+import { Link } from 'react-router';
 import { INVESTMENT_DISCLAIMER } from '../../utils/disclaimer';
+
+const linkClass =
+  'font-semibold text-slate-700 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 dark:text-slate-300';
 
 /** Persistent footer shown on every dashboard route. */
 export default function DisclaimerFooter() {
@@ -7,6 +11,14 @@ export default function DisclaimerFooter() {
       <p>
         <span className="font-semibold">Not investment advice.</span> {INVESTMENT_DISCLAIMER}
       </p>
+      <nav aria-label="Legal" className="mt-2 flex gap-4">
+        <Link to="/terms" className={linkClass}>
+          Terms of Service
+        </Link>
+        <Link to="/privacy" className={linkClass}>
+          Privacy Policy
+        </Link>
+      </nav>
     </footer>
   );
 }

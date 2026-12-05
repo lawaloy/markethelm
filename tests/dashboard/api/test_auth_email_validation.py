@@ -26,6 +26,7 @@ def test_register_rejects_oversized_email(client, multi_user_env):
     response = client.post(
         "/api/auth/register",
         json={
+            "accept_terms": True,
             "email": "a" * (MAX_EMAIL_LENGTH + 1),
             "password": "password123",
         },
@@ -58,7 +59,7 @@ def test_login_rejects_oversized_email(client, multi_user_env):
 def test_register_rejects_junk_email_shapes(client, multi_user_env, email):
     response = client.post(
         "/api/auth/register",
-        json={"email": email, "password": "password123"},
+        json={"accept_terms": True, "email": email, "password": "password123"},
     )
     # Pydantic min_length may 422 some; storage validation returns 400 for the rest.
     assert response.status_code in (400, 422)
@@ -70,7 +71,7 @@ def test_register_rejects_junk_email_shapes(client, multi_user_env, email):
 def test_register_accepts_normal_email(client, multi_user_env):
     response = client.post(
         "/api/auth/register",
-        json={"email": "valid.user@example.com", "password": "password123"},
+        json={"accept_terms": True, "email": "valid.user@example.com", "password": "password123"},
     )
     assert response.status_code == 200
     assert response.json()["user"]["email"] == "valid.user@example.com"

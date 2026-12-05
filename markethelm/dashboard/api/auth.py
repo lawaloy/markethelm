@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 import markethelm.dashboard.auth as auth
 from markethelm.dashboard.account_email import send_account_email
+from markethelm.legal import LEGAL_DOCUMENTS_VERSION
 from markethelm.storage.account_tokens import (
     RESET_PASSWORD,
     VERIFY_EMAIL,
@@ -40,6 +41,10 @@ router = APIRouter()
 class RegisterRequest(BaseModel):
     email: str = Field(..., min_length=3, max_length=MAX_EMAIL_LENGTH)
     password: str = Field(..., min_length=8, max_length=MAX_PASSWORD_LENGTH)
+    # Sign-up requires explicit acceptance of the Terms of Service and Privacy Policy.
+    accept_terms: bool = False
+    # Version the client displayed; when sent it must match what the server serves.
+    terms_version: Optional[str] = Field(default=None, max_length=64)
 
 
 class LoginRequest(BaseModel):
@@ -58,6 +63,8 @@ class UserResponse(BaseModel):
     email: str
     created_at: str
     email_verified: bool = False
+    terms_version: Optional[str] = None
+    terms_accepted_at: Optional[str] = None
 
 
 class EmailRequest(BaseModel):
@@ -114,6 +121,16 @@ def _require_multi_user() -> None:
 @router.post("/register", response_model=AuthResponse)
 async def register(body: RegisterRequest, background_tasks: BackgroundTasks) -> AuthResponse:
     _require_multi_user()
+    if not body.accept_terms:
+        raise HTTPException(
+            status_code=400,
+            detail="Accept the Terms of Service and Privacy Policy to create an account.",
+        )
+    if body.terms_version is not None and body.terms_version != LEGAL_DOCUMENTS_VERSION:
+        raise HTTPException(
+            status_code=409,
+            detail="The Terms of Service or Privacy Policy changed. Review them and try again.",
+        )
     init_database()
     # Fail before create_user so a missing/short AUTH_SECRET cannot orphan an account
     # that then blocks retry with "email already exists".
@@ -122,7 +139,7 @@ async def register(body: RegisterRequest, background_tasks: BackgroundTasks) -> 
     except AuthError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     try:
-        user = create_user(body.email, body.password)
+        user = create_user(body.email, body.password, terms_version=LEGAL_DOCUMENTS_VERSION)
     except UserError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     user["email_verified"] = False

@@ -41,7 +41,7 @@ def client():
 def _register(client, email: str) -> str:
     response = client.post(
         "/api/auth/register",
-        json={"email": email, "password": "password123"},
+        json={"accept_terms": True, "email": email, "password": "password123"},
     )
     assert response.status_code == 200
     return response.json()["access_token"]
