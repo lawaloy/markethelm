@@ -5,15 +5,15 @@ from datetime import timedelta
 
 import pytest
 
-import src.storage.market_bars as market_bars
-from src.analysis.market_calendar import get_market_calendar
-from src.analysis.projection_validation import (
+import markethelm.storage.market_bars as market_bars
+from markethelm.analysis.market_calendar import get_market_calendar
+from markethelm.analysis.projection_validation import (
     ValidationSettings,
     validate_samples,
     validation_data_dir,
 )
-from src.storage.market_bars import upsert_market_bars
-from src.storage.projections_store import upsert_projections
+from markethelm.storage.market_bars import upsert_market_bars
+from markethelm.storage.projections_store import upsert_projections
 
 SETTINGS = ValidationSettings(
     holdout_run_dates=2, min_training_run_dates=2, min_training_samples=4, min_cohort_samples=2

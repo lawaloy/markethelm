@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from src.cli import alerts_commands
+from markethelm.cli import alerts_commands
 
 
 def test_cmd_list_soft_fails_on_corrupt_json(caplog, tmp_path: Path) -> None:

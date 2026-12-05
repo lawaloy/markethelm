@@ -1,13 +1,13 @@
 """Tests for RSI and compound alert rule evaluators."""
 
-from src.alerts.alert_rules import (
+from markethelm.alerts.alert_rules import (
     MAX_COMPOUND_LEAVES,
     collect_rsi_symbols,
     evaluate_compound,
     evaluate_rsi_threshold,
     primary_watch_symbol,
 )
-from src.alerts.indicators import compute_rsi
+from markethelm.alerts.indicators import compute_rsi
 
 
 def _rising_closes(n: int = 20, start: float = 100.0) -> list[float]:

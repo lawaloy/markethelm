@@ -2,8 +2,8 @@
 
 from unittest.mock import MagicMock
 
-from src.alerts.alert_storage import AlertStorage
-from src.alerts.delivery_status import latest_deliveries_by_channel, record_notifier_delivery
+from markethelm.alerts.alert_storage import AlertStorage
+from markethelm.alerts.delivery_status import latest_deliveries_by_channel, record_notifier_delivery
 
 
 class EmailNotifier:

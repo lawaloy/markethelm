@@ -2,7 +2,7 @@
 
 import pytest
 
-from src.alerts.alert_rules import (
+from markethelm.alerts.alert_rules import (
     _compare,
     evaluate_price_threshold,
     evaluate_screening_match,

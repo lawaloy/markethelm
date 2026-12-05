@@ -3,14 +3,14 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from src.services.api_client import FinnhubClient
+from markethelm.services.api_client import FinnhubClient
 
 
 class TestRetryAfterParsing(unittest.TestCase):
     def setUp(self):
         self.api_key = "test_api_key_12345"
 
-    @patch("src.services.api_client.time.sleep")
+    @patch("markethelm.services.api_client.time.sleep")
     @patch("requests.Session")
     def test_non_integer_retry_after_defaults_and_retries(self, mock_session, mock_sleep):
         """HTTP-date / garbage Retry-After must not raise ValueError mid-fetch."""
@@ -36,7 +36,7 @@ class TestRetryAfterParsing(unittest.TestCase):
         self.assertEqual(data["c"], 150.0)
         mock_sleep.assert_called_once_with(60)
 
-    @patch("src.services.api_client.time.sleep")
+    @patch("markethelm.services.api_client.time.sleep")
     @patch("requests.Session")
     def test_garbage_retry_after_defaults_to_sixty(self, mock_session, mock_sleep):
         limited = Mock()

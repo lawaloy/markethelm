@@ -13,13 +13,13 @@ from unittest.mock import patch
 
 import pytest
 
-from src.alerts import alert_worker
-from src.alerts.alert_orchestrator import run_orchestrator_tick
-from src.storage.alert_jobs import JOB_EVALUATE_SYMBOL, pending_job_count
-from src.storage.alert_watches import get_watch, list_enabled_symbols
-from src.storage.database import get_connection, init_database
-from src.storage.user_alerts import save_user_alerts_config
-from src.storage.users import create_user
+from markethelm.alerts import alert_worker
+from markethelm.alerts.alert_orchestrator import run_orchestrator_tick
+from markethelm.storage.alert_jobs import JOB_EVALUATE_SYMBOL, pending_job_count
+from markethelm.storage.alert_watches import get_watch, list_enabled_symbols
+from markethelm.storage.database import get_connection, init_database
+from markethelm.storage.user_alerts import save_user_alerts_config
+from markethelm.storage.users import create_user
 
 
 @pytest.fixture
@@ -99,11 +99,11 @@ def test_run_user_check_fires_price_and_screening_together(db_users) -> None:
     assert list_enabled_symbols() == ["AAPL"]
 
     with patch(
-        "src.alerts.market_snapshot.load_market_snapshot",
+        "markethelm.alerts.market_snapshot.load_market_snapshot",
         return_value=("2026-06-09", {"AAPL": 150.0}, _mixed_snapshot_stocks()),
     ) as load_snapshot:
-        with patch("src.alerts.alert_engine.LogNotifier.send", return_value=True) as send:
-            with patch("src.alerts.alert_worker.run_db_worker_cycle") as mock_cycle:
+        with patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=True) as send:
+            with patch("markethelm.alerts.alert_worker.run_db_worker_cycle") as mock_cycle:
                 result = alert_worker.run_user_check(user_a)
 
     assert result["triggered"] == 2
@@ -137,7 +137,7 @@ def test_mixed_tenant_orchestrator_enqueues_only_price_symbol(db_users) -> None:
     assert list_enabled_symbols() == ["AAPL"]
 
     with patch(
-        "src.alerts.alert_orchestrator.load_market_snapshot",
+        "markethelm.alerts.alert_orchestrator.load_market_snapshot",
         return_value=("2026-06-09", {"AAPL": 150.0}, _mixed_snapshot_stocks()),
     ) as mock_snapshot:
         tick = run_orchestrator_tick()

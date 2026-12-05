@@ -1,7 +1,7 @@
 """mark_email_verified must be idempotent so double-confirm cannot rewrite audit time."""
 
-from src.storage.database import get_connection, init_database
-from src.storage.users import create_user, get_user_by_id, mark_email_verified
+from markethelm.storage.database import get_connection, init_database
+from markethelm.storage.users import create_user, get_user_by_id, mark_email_verified
 
 
 def test_second_mark_email_verified_keeps_original_timestamp(tmp_path, monkeypatch) -> None:

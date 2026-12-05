@@ -10,10 +10,10 @@ use the [deployment guide](../docs/DEPLOYMENT.md).
 <summary><b>Web architecture</b></summary>
 
 - `dashboard/frontend/` contains the React and TypeScript application.
-- `dashboard/backend/` contains the FastAPI application and API routes.
+- `markethelm/dashboard/` contains the FastAPI application and API routes.
 - During development, Vite serves the UI on port 3000 and proxies `/api` to
   FastAPI on port 8000.
-- A production build is written to `dashboard/backend/static/`. FastAPI then
+- A production build is written to `markethelm/dashboard/static/`. FastAPI then
   serves the compiled UI and API together on port 8000.
 
 The frontend is therefore part of the web application image; it is not normally
@@ -26,9 +26,10 @@ deployed as an independent Vercel or Netlify application.
 <summary><b>Project layout and pages</b></summary>
 
 ```text
+markethelm/dashboard/      # FastAPI entry point, API routes and services
+`-- static/                 # Generated production SPA (shipped in the wheel)
+
 dashboard/
-|-- backend/                # FastAPI entry point, API routes and services
-|   `-- static/             # Generated production SPA
 `-- frontend/
     `-- src/
         |-- App.tsx         # Routes, shared navigation and providers
@@ -86,7 +87,7 @@ cd ../..
 Start FastAPI from the repository root:
 
 ```bash
-python3 -m uvicorn dashboard.backend.main:app --reload --port 8000
+python3 -m uvicorn markethelm.dashboard.main:app --reload --port 8000
 ```
 
 In another terminal, start Vite:
@@ -100,7 +101,7 @@ Open <http://localhost:3000>. The API documentation remains available at
 <http://localhost:8000/docs>.
 
 If port 3000 is occupied, use the repository's paired alternate ports. Start
-FastAPI with `python3 -m uvicorn dashboard.backend.main:app --reload --port 8001`,
+FastAPI with `python3 -m uvicorn markethelm.dashboard.main:app --reload --port 8001`,
 then run `npm run dev:3001` in `dashboard/frontend/` and open
 <http://localhost:3001>.
 
@@ -122,7 +123,7 @@ cd dashboard/frontend
 npm run build
 ```
 
-The output goes to `dashboard/backend/static/`. Return to the repository root
+The output goes to `markethelm/dashboard/static/`. Return to the repository root
 and start the integrated application:
 
 ```bash
@@ -163,13 +164,13 @@ install the backend dependencies and start the API with isolated fixture data.
 This shell example is for macOS/Linux:
 
 ```bash
-pip install -e ".[dev]" -r dashboard/backend/requirements.txt
+pip install -e ".[dev]" -r markethelm/dashboard/requirements.txt
 export DATA_DIR="$(mktemp -d)"
 export MARKETHELM_DATABASE_URL=""
 export FINNHUB_API_KEY=""
 export OPENAI_API_KEY=""
 python3 e2e/scripts/seed_ci_data.py
-python3 -m uvicorn dashboard.backend.main:app --host 127.0.0.1 --port 8000
+python3 -m uvicorn markethelm.dashboard.main:app --host 127.0.0.1 --port 8000
 ```
 
 Keep that API process running. In another terminal, from the repository root:

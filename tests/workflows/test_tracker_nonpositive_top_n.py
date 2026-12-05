@@ -4,18 +4,18 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from src.workflows.tracker import StockTrackerWorkflow
+from markethelm.workflows.tracker import StockTrackerWorkflow
 
 
 @pytest.fixture
 def fetch_workflow(monkeypatch):
     monkeypatch.setenv("FINNHUB_API_KEY", "test-key")
     monkeypatch.setattr(
-        "src.workflows.tracker.get_indices_to_track",
+        "markethelm.workflows.tracker.get_indices_to_track",
         lambda: ["INDEX"],
     )
     monkeypatch.setattr(
-        "src.alerts.alert_paths.get_enabled_watch_symbols",
+        "markethelm.alerts.alert_paths.get_enabled_watch_symbols",
         lambda: [],
     )
 

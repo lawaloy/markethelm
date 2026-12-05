@@ -3,14 +3,14 @@
 import smtplib
 from unittest.mock import MagicMock, patch
 
-from src.alerts.notifiers.email_delivery import (
+from markethelm.alerts.notifiers.email_delivery import (
     SmtpEmailBackend,
     build_email_backend,
     email_delivery_configured,
     parse_recipients,
     resolve_email_provider,
 )
-from src.alerts.notifiers.email_notifier import EmailNotifier
+from markethelm.alerts.notifiers.email_notifier import EmailNotifier
 
 
 def test_parse_recipients_accepts_comma_separated_string() -> None:
@@ -60,7 +60,7 @@ def test_from_alert_uses_email_to_field() -> None:
     assert notifier._to_addrs == ["ops@example.com", "backup@example.com"]
 
 
-@patch("src.alerts.notifiers.email_delivery.smtplib.SMTP")
+@patch("markethelm.alerts.notifiers.email_delivery.smtplib.SMTP")
 def test_send_uses_starttls_on_port_587(mock_smtp_cls: MagicMock) -> None:
     smtp = MagicMock()
     mock_smtp_cls.return_value.__enter__.return_value = smtp
@@ -89,7 +89,7 @@ def test_send_uses_starttls_on_port_587(mock_smtp_cls: MagicMock) -> None:
     smtp.send_message.assert_called_once()
 
 
-@patch("src.alerts.notifiers.email_delivery.smtplib.SMTP_SSL")
+@patch("markethelm.alerts.notifiers.email_delivery.smtplib.SMTP_SSL")
 def test_send_uses_ssl_on_port_465(mock_smtp_cls: MagicMock) -> None:
     smtp = MagicMock()
     mock_smtp_cls.return_value.__enter__.return_value = smtp
@@ -112,7 +112,7 @@ def test_send_uses_ssl_on_port_465(mock_smtp_cls: MagicMock) -> None:
     smtp.login.assert_called_once()
 
 
-@patch("src.alerts.notifiers.email_delivery.smtplib.SMTP")
+@patch("markethelm.alerts.notifiers.email_delivery.smtplib.SMTP")
 def test_send_returns_false_on_smtp_error(mock_smtp_cls: MagicMock) -> None:
     smtp = MagicMock()
     smtp.login.side_effect = smtplib.SMTPException("auth failed")

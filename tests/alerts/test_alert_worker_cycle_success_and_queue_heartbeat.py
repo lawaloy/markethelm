@@ -5,10 +5,10 @@ from unittest.mock import patch
 import pytest
 from fastapi.testclient import TestClient
 
-from dashboard.backend.main import app
-from src.alerts.alert_worker import run_db_worker_cycle
-from src.storage.database import init_database
-from src.storage.health import latest_worker_heartbeat, record_worker_heartbeat
+from markethelm.alerts.alert_worker import run_db_worker_cycle
+from markethelm.dashboard.main import app
+from markethelm.storage.database import init_database
+from markethelm.storage.health import latest_worker_heartbeat, record_worker_heartbeat
 
 
 @pytest.fixture
@@ -22,11 +22,11 @@ def test_run_db_worker_cycle_success_clears_running_heartbeat_and_probe_200s(db)
     """A leftover running stamp from a prior crash must not stick after a good tick."""
     record_worker_heartbeat("w1", "running", {"tick": 0})
     with patch(
-        "src.alerts.alert_orchestrator.run_orchestrator_tick",
+        "markethelm.alerts.alert_orchestrator.run_orchestrator_tick",
         return_value={"last_data_date": "2026-06-09", "message": None, "enqueued": 2},
     ) as mock_tick:
         with patch(
-            "src.alerts.job_processor.process_job_queue",
+            "markethelm.alerts.job_processor.process_job_queue",
             return_value={"evaluated": 2, "delivered": 1, "failed": 0},
         ) as mock_queue:
             result = run_db_worker_cycle("w1")
@@ -71,11 +71,11 @@ def test_run_db_worker_cycle_keeps_last_success_healthy_while_next_tick_runs(db)
         return {"last_data_date": "2026-06-09", "message": None, "enqueued": 0}
 
     with patch(
-        "src.alerts.alert_orchestrator.run_orchestrator_tick",
+        "markethelm.alerts.alert_orchestrator.run_orchestrator_tick",
         side_effect=inspect_heartbeat_during_tick,
     ):
         with patch(
-            "src.alerts.job_processor.process_job_queue",
+            "markethelm.alerts.job_processor.process_job_queue",
             return_value={"evaluated": 0, "delivered": 0, "failed": 0},
         ):
             run_db_worker_cycle("w1")
@@ -103,11 +103,11 @@ def test_run_db_worker_cycle_queue_crash_records_error_heartbeat_and_probe_503s(
     """process_job_queue is inside the same try as the orchestrator tick."""
     record_worker_heartbeat("w1", "healthy", {"enqueued": 1})
     with patch(
-        "src.alerts.alert_orchestrator.run_orchestrator_tick",
+        "markethelm.alerts.alert_orchestrator.run_orchestrator_tick",
         return_value={"last_data_date": "2026-06-09", "message": None, "enqueued": 3},
     ) as mock_tick:
         with patch(
-            "src.alerts.job_processor.process_job_queue",
+            "markethelm.alerts.job_processor.process_job_queue",
             side_effect=RuntimeError("queue failed"),
         ) as mock_queue:
             with pytest.raises(RuntimeError, match="queue failed"):

@@ -6,7 +6,7 @@ from unittest.mock import Mock, patch
 
 import requests
 
-from src.services.api_client import FinnhubClient, RateLimiter, _quote_outcome_provenance
+from markethelm.services.api_client import FinnhubClient, RateLimiter, _quote_outcome_provenance
 
 
 class TestRateLimiter(unittest.TestCase):
@@ -98,7 +98,7 @@ class TestFinnhubClient(unittest.TestCase):
         self.assertIn("volume", data)
         self.assertIn("change_percent", data)
 
-    @patch("src.services.api_client.time.sleep", return_value=None)
+    @patch("markethelm.services.api_client.time.sleep", return_value=None)
     def test_make_request_retries_429_then_succeeds(self, _sleep):
         """429 responses honor Retry-After, reset tokens, and retry."""
         limited = Mock()
@@ -119,7 +119,7 @@ class TestFinnhubClient(unittest.TestCase):
         self.assertEqual(session.get.call_count, 2)
         self.assertEqual(client.rate_limiter.tokens, client.rate_limiter.calls_per_minute)
 
-    @patch("src.services.api_client.time.sleep", return_value=None)
+    @patch("markethelm.services.api_client.time.sleep", return_value=None)
     def test_make_request_exhausts_429_retries(self, _sleep):
         """Persistent 429 after max attempts raises HTTPError."""
         limited = Mock()
@@ -150,7 +150,7 @@ class TestFinnhubClient(unittest.TestCase):
 
         self.assertIn("Invalid API key", str(ctx.exception))
 
-    @patch("src.services.api_client.time.sleep", return_value=None)
+    @patch("markethelm.services.api_client.time.sleep", return_value=None)
     def test_make_request_retries_transient_request_errors(self, _sleep):
         """Transient RequestException retries then re-raises."""
         session = Mock()
@@ -172,7 +172,7 @@ class TestFinnhubClient(unittest.TestCase):
         client = self._client_with_session(session)
         client._profile_cache["AAPL"] = ({"name": "Apple Inc"}, 1_700_000_000.0)
 
-        with patch("src.services.api_client.time.time", return_value=1_700_000_100.0):
+        with patch("markethelm.services.api_client.time.time", return_value=1_700_000_100.0):
             with patch.object(client, "_make_request") as make_request:
                 profile = client.get_company_profile("aapl")
 
@@ -214,7 +214,7 @@ class TestFinnhubClient(unittest.TestCase):
                 return_value={"c": 100, "pc": 99, "o": 99, "h": 101, "l": 98, "t": 1783368000},
             ),
             patch(
-                "src.services.api_client._quote_outcome_provenance",
+                "markethelm.services.api_client._quote_outcome_provenance",
                 return_value=("2026-07-06T20:00:00+00:00", "2026-07-06", True),
             ) as provenance,
         ):
@@ -236,7 +236,7 @@ class TestFinnhubClient(unittest.TestCase):
                 return_value={"c": 100, "o": 99, "h": 101, "l": 98, "t": 1783368000},
             ),
             patch(
-                "src.services.api_client._quote_outcome_provenance",
+                "markethelm.services.api_client._quote_outcome_provenance",
                 return_value=("2026-07-06T20:00:00+00:00", "2026-07-06", True),
             ),
         ):

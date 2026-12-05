@@ -102,7 +102,7 @@ the optional OpenAI summarizer:
 3. Run the tracker normally. The summarizer falls back safely when the optional
    package or API call is unavailable.
 
-The current model and prompt are defined in `src/analysis/ai_summarizer.py`.
+The current model and prompt are defined in `markethelm/analysis/ai_summarizer.py`.
 Review provider pricing and model availability before enabling this in a scheduled
 or hosted environment.
 
@@ -114,7 +114,7 @@ or hosted environment.
 <details>
 <summary><b>Custom market-data providers</b></summary>
 
-The Finnhub boundary lives in `src/services/api_client.py`. A replacement provider
+The Finnhub boundary lives in `markethelm/services/api_client.py`. A replacement provider
 should preserve the existing client contract or be introduced behind an adapter so
 screening and workflow code do not become provider-specific. It must also define
 authentication, quotas, retry behavior, response normalization, and tests.

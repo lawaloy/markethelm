@@ -2,7 +2,7 @@
 
 from unittest.mock import MagicMock
 
-from src.services.stock_screener import StockScreener
+from markethelm.services.stock_screener import StockScreener
 
 
 def _defaults() -> dict:
@@ -65,7 +65,7 @@ def test_bad_top_n_falls_back_instead_of_slicing_error(monkeypatch):
             return scored
 
         monkeypatch.setattr(screener, "screen_stock", fake_screen)
-        monkeypatch.setattr("src.services.stock_screener.time.sleep", lambda _seconds: None)
+        monkeypatch.setattr("markethelm.services.stock_screener.time.sleep", lambda _seconds: None)
         assert screener.get_qualified_symbols(["A", "B"]) == ["A", "B"]
 
 
@@ -99,7 +99,7 @@ def test_float_top_n_truncates_to_int(monkeypatch):
         return scored
 
     monkeypatch.setattr(screener, "screen_stock", fake_screen)
-    monkeypatch.setattr("src.services.stock_screener.time.sleep", lambda _seconds: None)
+    monkeypatch.setattr("markethelm.services.stock_screener.time.sleep", lambda _seconds: None)
     assert screener.get_qualified_symbols(["LOW", "HIGH"]) == ["HIGH"]
 
 
@@ -121,5 +121,5 @@ def test_negative_top_n_clamps_to_empty_selection(monkeypatch):
         }
 
     monkeypatch.setattr(screener, "screen_stock", fake_screen)
-    monkeypatch.setattr("src.services.stock_screener.time.sleep", lambda _seconds: None)
+    monkeypatch.setattr("markethelm.services.stock_screener.time.sleep", lambda _seconds: None)
     assert screener.get_qualified_symbols(["AAPL"]) == []

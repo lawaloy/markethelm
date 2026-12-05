@@ -5,13 +5,13 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from src.analysis.forecast_models import builtin_models, canonical_json, live_models
-from src.analysis.forward_evaluation import forward_report
-from src.analysis.market_calendar import get_market_calendar
-from src.analysis.projector import StockProjector
-from src.analysis.return_candidate import MODEL_VERSION, ReturnCandidate, bundled_candidate
-from src.analysis.return_training import train_candidate
-from src.storage.forecast_ledger import ledger_snapshot, record_forecast_run
+from markethelm.analysis.forecast_models import builtin_models, canonical_json, live_models
+from markethelm.analysis.forward_evaluation import forward_report
+from markethelm.analysis.market_calendar import get_market_calendar
+from markethelm.analysis.projector import StockProjector
+from markethelm.analysis.return_candidate import MODEL_VERSION, ReturnCandidate, bundled_candidate
+from markethelm.analysis.return_training import train_candidate
+from markethelm.storage.forecast_ledger import ledger_snapshot, record_forecast_run
 from tests.helpers.forecasts import projection, stock
 from tests.helpers.forecasts import training_samples as _samples
 

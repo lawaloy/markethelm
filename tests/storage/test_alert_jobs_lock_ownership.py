@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from src.storage.alert_jobs import (
+from markethelm.storage.alert_jobs import (
     JOB_DELIVER,
     STATUS_COMPLETED,
     STATUS_FAILED,
@@ -15,7 +15,7 @@ from src.storage.alert_jobs import (
     enqueue_job,
     fail_job,
 )
-from src.storage.database import get_connection, init_database
+from markethelm.storage.database import get_connection, init_database
 
 
 @pytest.fixture

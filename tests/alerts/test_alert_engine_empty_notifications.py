@@ -2,7 +2,7 @@
 
 from unittest.mock import MagicMock, patch
 
-from src.alerts.alert_engine import AlertEngine
+from markethelm.alerts.alert_engine import AlertEngine
 
 
 def test_evaluate_falls_back_to_log_notifier_for_empty_notifications() -> None:
@@ -23,7 +23,7 @@ def test_evaluate_falls_back_to_log_notifier_for_empty_notifications() -> None:
     }
     engine = AlertEngine([alert], storage=storage)
 
-    with patch("src.alerts.alert_engine.LogNotifier") as log_notifier_cls:
+    with patch("markethelm.alerts.alert_engine.LogNotifier") as log_notifier_cls:
         log_notifier = log_notifier_cls.return_value
         events = engine.evaluate([{"symbol": "AAPL", "close": 149.5}])
 

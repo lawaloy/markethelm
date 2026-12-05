@@ -26,4 +26,4 @@ Stop-PortListeners -Port 8000
 
 Push-Location $repoRoot
 Write-Host "Starting dashboard backend on http://127.0.0.1:8000 ..."
-python -m uvicorn dashboard.backend.main:app --host 127.0.0.1 --port 8000
+python -m uvicorn markethelm.dashboard.main:app --host 127.0.0.1 --port 8000

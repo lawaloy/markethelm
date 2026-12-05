@@ -5,8 +5,8 @@ from unittest.mock import patch
 
 import pytest
 
-from src.storage.database import LATEST_SCHEMA_VERSION, get_connection, init_database
-from src.storage.health import (
+from markethelm.storage.database import LATEST_SCHEMA_VERSION, get_connection, init_database
+from markethelm.storage.health import (
     database_health,
     latest_worker_heartbeat,
     record_worker_heartbeat,
@@ -39,7 +39,7 @@ def test_database_health_not_ok_when_migrations_missing(db):
 
 def test_database_health_fail_closed_on_connection_error(db):
     with patch(
-        "src.storage.health.get_connection",
+        "markethelm.storage.health.get_connection",
         side_effect=RuntimeError("db down"),
     ):
         health = database_health()

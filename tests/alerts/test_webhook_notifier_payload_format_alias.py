@@ -9,7 +9,7 @@ dropped that branch would POST raw JSON to Slack/Discord webhooks.
 
 from unittest.mock import patch
 
-from src.alerts.notifiers.webhook_notifier import WebhookNotifier
+from markethelm.alerts.notifiers.webhook_notifier import WebhookNotifier
 
 _EVENT = {
     "alert_id": "a1",

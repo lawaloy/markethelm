@@ -4,7 +4,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from src.services.index_fetcher import IndexFetcher
+from markethelm.services.index_fetcher import IndexFetcher
 
 
 def test_load_from_cache_misses_when_symbols_is_string(tmp_path: Path) -> None:

@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from src.alerts.alert_storage import AlertStorage
+from markethelm.alerts.alert_storage import AlertStorage
 
 
 def test_load_non_object_json_returns_empty_history(tmp_path: Path) -> None:

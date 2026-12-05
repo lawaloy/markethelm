@@ -27,7 +27,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e .[dev]
-          pip install -r dashboard/backend/requirements.txt
+          pip install -r markethelm/dashboard/requirements.txt
           pip install flake8 pip-audit
       - name: Lint GitHub Actions workflows
         run: |
@@ -36,7 +36,7 @@ jobs:
           ./actionlint -color
       - name: Audit Python packages
         run: |
-          pip-audit -r requirements.txt -r dashboard/backend/requirements.txt
+          pip-audit -r requirements.txt -r markethelm/dashboard/requirements.txt
       - name: Lint with flake8
         run: |
           flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics

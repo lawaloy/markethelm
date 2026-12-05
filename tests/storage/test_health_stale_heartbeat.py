@@ -5,9 +5,9 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from dashboard.backend.main import app
-from src.storage.database import get_connection, init_database
-from src.storage.health import record_worker_heartbeat
+from markethelm.dashboard.main import app
+from markethelm.storage.database import get_connection, init_database
+from markethelm.storage.health import record_worker_heartbeat
 
 
 @pytest.fixture

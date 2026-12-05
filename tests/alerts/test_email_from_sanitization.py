@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
-from src.alerts.notifiers.email_delivery import _platform_from_address, _safe_from_address
-from src.alerts.notifiers.email_notifier import EmailNotifier
+from markethelm.alerts.notifiers.email_delivery import _platform_from_address, _safe_from_address
+from markethelm.alerts.notifiers.email_notifier import EmailNotifier
 
 
 def test_safe_from_address_rejects_crlf() -> None:
@@ -41,7 +41,7 @@ def test_platform_from_rejects_poisoned_env_from(monkeypatch) -> None:
     assert _platform_from_address({"id": "a1"}) is None
 
 
-@patch("src.alerts.notifiers.email_delivery.requests.post")
+@patch("markethelm.alerts.notifiers.email_delivery.requests.post")
 @patch.dict(
     "os.environ",
     {

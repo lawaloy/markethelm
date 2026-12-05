@@ -9,7 +9,7 @@ Send tests construct ``SmtpEmailBackend`` directly (constructor defaults
 
 from unittest.mock import patch
 
-from src.alerts.notifiers.email_delivery import build_smtp_backend
+from markethelm.alerts.notifiers.email_delivery import build_smtp_backend
 
 _SMTP = {
     "SMTP_HOST": "smtp.example.com",

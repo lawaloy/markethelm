@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-from src.cli.forecast_commands import main
+from markethelm.cli.forecast_commands import main
 
 
 def test_packaged_cli_reports_empty_ledger_without_fetching_or_backfilling(tmp_path):
@@ -15,7 +15,7 @@ def test_packaged_cli_reports_empty_ledger_without_fetching_or_backfilling(tmp_p
     command = [
         sys.executable,
         "-m",
-        "src.cli.commands",
+        "markethelm.cli.commands",
         "forecasts",
         "report",
         "--data-dir",
@@ -40,7 +40,7 @@ def test_packaged_cli_scores_empty_ledger_without_fetching(tmp_path):
         [
             sys.executable,
             "-m",
-            "src.cli.commands",
+            "markethelm.cli.commands",
             "forecasts",
             "score",
             "--data-dir",
@@ -64,6 +64,6 @@ def test_cli_redacts_database_failures(tmp_path, monkeypatch, caplog):
     def fail(**kwargs):
         raise RuntimeError("postgresql://secret:password@database")
 
-    monkeypatch.setattr("src.cli.forecast_commands.forward_report", fail)
+    monkeypatch.setattr("markethelm.cli.forecast_commands.forward_report", fail)
     assert main(["report", "--data-dir", str(tmp_path)]) == 1
     assert "secret" not in caplog.text and "password" not in caplog.text

@@ -26,9 +26,9 @@ try:
 except ImportError:  # run as ``python scripts/<name>.py``: repo root not on sys.path yet
     import _repo_path
 
-from src.alerts.alert_paths import user_config_dir
-from src.cli.alerts_commands import cmd_test
-from src.core.logger import configure_logging
+from markethelm.alerts.alert_paths import user_config_dir
+from markethelm.cli.alerts_commands import cmd_test
+from markethelm.core.logger import configure_logging
 
 ROOT = _repo_path.ROOT
 

@@ -5,11 +5,11 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-import src.storage.database as database
-from src.analysis.market_calendar import get_market_calendar
-from src.core.market_refresh import MarketRefreshSettings
-from src.storage.database import get_connection, init_database
-from src.storage.market_refresh import (
+import markethelm.storage.database as database
+from markethelm.analysis.market_calendar import get_market_calendar
+from markethelm.core.market_refresh import MarketRefreshSettings
+from markethelm.storage.database import get_connection, init_database
+from markethelm.storage.market_refresh import (
     claim_run,
     expected_session,
     finish_run,

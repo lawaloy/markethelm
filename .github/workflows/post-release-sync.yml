@@ -115,7 +115,7 @@ jobs:
           git checkout -B "$BRANCH"
           git config user.name "markethelm[bot]"
           git config user.email "markethelm[bot]@users.noreply.github.com"
-          git add setup.cfg dashboard/frontend/package.json dashboard/frontend/package-lock.json dashboard/backend/main.py CHANGELOG.md
+          git add setup.cfg dashboard/frontend/package.json dashboard/frontend/package-lock.json markethelm/dashboard/main.py CHANGELOG.md
           if git diff --cached --quiet; then
             echo "No staged changes; exiting."
             exit 0

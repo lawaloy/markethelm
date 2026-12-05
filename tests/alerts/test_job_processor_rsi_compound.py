@@ -4,11 +4,16 @@ from unittest.mock import patch
 
 import pytest
 
-from src.alerts.job_processor import process_job_queue
-from src.storage.alert_jobs import JOB_DELIVER, JOB_EVALUATE_SYMBOL, enqueue_job, pending_job_count
-from src.storage.alert_watches import list_watches_for_symbol, sync_watches_from_config
-from src.storage.database import init_database
-from src.storage.users import create_user
+from markethelm.alerts.job_processor import process_job_queue
+from markethelm.storage.alert_jobs import (
+    JOB_DELIVER,
+    JOB_EVALUATE_SYMBOL,
+    enqueue_job,
+    pending_job_count,
+)
+from markethelm.storage.alert_watches import list_watches_for_symbol, sync_watches_from_config
+from markethelm.storage.database import init_database
+from markethelm.storage.users import create_user
 
 _COMPOUND_ALERT_ID = "aapl-combo"
 
@@ -74,14 +79,14 @@ def _evaluate_compound_tick(price, closes):
 
     with (
         patch(
-            "src.alerts.job_processor.closes_by_symbol",
+            "markethelm.alerts.job_processor.closes_by_symbol",
             return_value={"AAPL": closes},
         ) as closes_mock,
         patch(
-            "src.alerts.job_processor.enqueue_job",
+            "markethelm.alerts.job_processor.enqueue_job",
             side_effect=_capture,
         ),
-        patch("src.alerts.alert_engine.LogNotifier.send", return_value=True),
+        patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=True),
     ):
         stats = process_job_queue("test-worker")
     return stats, delivered_events, closes_mock
@@ -117,10 +122,10 @@ def test_rsi_watch_is_indexed_and_evaluated(db_user):
     enqueue_job(JOB_EVALUATE_SYMBOL, {"symbol": "AAPL", "price": 80.0})
     with (
         patch(
-            "src.alerts.job_processor.closes_by_symbol",
+            "markethelm.alerts.job_processor.closes_by_symbol",
             return_value={"AAPL": _falling_closes()},
         ),
-        patch("src.alerts.alert_engine.LogNotifier.send", return_value=True),
+        patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=True),
     ):
         stats = process_job_queue("test-worker")
 

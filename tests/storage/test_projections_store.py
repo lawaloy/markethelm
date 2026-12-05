@@ -4,8 +4,8 @@ from datetime import date
 
 import pytest
 
-from src.storage.market_bars import market_bars_connection
-from src.storage.projections_store import (
+from markethelm.storage.market_bars import market_bars_connection
+from markethelm.storage.projections_store import (
     list_projection_dates,
     list_summary_dates,
     load_daily_summary,

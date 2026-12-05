@@ -4,11 +4,11 @@ from unittest.mock import patch
 
 import pytest
 
-from src.alerts.alert_orchestrator import run_orchestrator_tick
-from src.storage.alert_jobs import JOB_EVALUATE_SYMBOL, pending_job_count
-from src.storage.alert_watches import sync_watches_from_config
-from src.storage.database import init_database
-from src.storage.users import create_user
+from markethelm.alerts.alert_orchestrator import run_orchestrator_tick
+from markethelm.storage.alert_jobs import JOB_EVALUATE_SYMBOL, pending_job_count
+from markethelm.storage.alert_watches import sync_watches_from_config
+from markethelm.storage.database import init_database
+from markethelm.storage.users import create_user
 
 
 @pytest.fixture
@@ -33,7 +33,7 @@ def _watch(alert_id, symbol):
 
 
 @pytest.mark.parametrize("bad_price", [float("nan"), float("inf"), float("-inf"), "not-a-price"])
-@patch("src.alerts.alert_orchestrator.load_market_snapshot")
+@patch("markethelm.alerts.alert_orchestrator.load_market_snapshot")
 def test_skips_nonfinite_or_invalid_prices(mock_snapshot, db_user, bad_price):
     sync_watches_from_config(
         db_user,
@@ -55,7 +55,7 @@ def test_skips_nonfinite_or_invalid_prices(mock_snapshot, db_user, bad_price):
     assert pending_job_count([JOB_EVALUATE_SYMBOL]) == 1
 
 
-@patch("src.alerts.alert_orchestrator.load_market_snapshot")
+@patch("markethelm.alerts.alert_orchestrator.load_market_snapshot")
 def test_all_nonfinite_prices_message(mock_snapshot, db_user):
     sync_watches_from_config(
         db_user,

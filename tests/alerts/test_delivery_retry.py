@@ -2,7 +2,7 @@
 
 from unittest.mock import MagicMock, patch
 
-from src.alerts.notifiers.delivery_retry import (
+from markethelm.alerts.notifiers.delivery_retry import (
     DeliveryAttempt,
     DeliveryRetrySettings,
     deliver_with_retry,
@@ -68,7 +68,7 @@ def test_resolve_delivery_retry_settings_clamps_non_positive() -> None:
     assert settings.max_seconds == 0.0
 
 
-@patch("src.alerts.notifiers.delivery_retry.time.sleep")
+@patch("markethelm.alerts.notifiers.delivery_retry.time.sleep")
 def test_deliver_with_retry_caps_backoff_at_max_seconds(mock_sleep: MagicMock) -> None:
     attempt = MagicMock(
         side_effect=[
@@ -100,7 +100,7 @@ def test_deliver_with_retry_succeeds_on_first_attempt() -> None:
     attempt.assert_called_once()
 
 
-@patch("src.alerts.notifiers.delivery_retry.time.sleep")
+@patch("markethelm.alerts.notifiers.delivery_retry.time.sleep")
 def test_deliver_with_retry_retries_transient_failures(mock_sleep: MagicMock) -> None:
     attempt = MagicMock(
         side_effect=[
@@ -123,7 +123,7 @@ def test_deliver_with_retry_retries_transient_failures(mock_sleep: MagicMock) ->
     mock_sleep.assert_any_call(2.0)
 
 
-@patch("src.alerts.notifiers.delivery_retry.time.sleep")
+@patch("markethelm.alerts.notifiers.delivery_retry.time.sleep")
 def test_deliver_with_retry_stops_on_permanent_failure(mock_sleep: MagicMock) -> None:
     attempt = MagicMock(return_value=DeliveryAttempt(ok=False, retriable=False))
 
@@ -141,7 +141,7 @@ def test_deliver_with_retry_stops_on_permanent_failure(mock_sleep: MagicMock) ->
     mock_sleep.assert_not_called()
 
 
-@patch("src.alerts.notifiers.delivery_retry.time.sleep")
+@patch("markethelm.alerts.notifiers.delivery_retry.time.sleep")
 def test_deliver_with_retry_exhausts_attempts(mock_sleep: MagicMock) -> None:
     attempt = MagicMock(return_value=DeliveryAttempt(ok=False, retriable=True))
 

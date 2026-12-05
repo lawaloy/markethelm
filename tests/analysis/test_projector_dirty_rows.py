@@ -1,6 +1,6 @@
 """Projection batch must skip non-dict rows instead of aborting the daily run."""
 
-from src.analysis.projector import StockProjector
+from markethelm.analysis.projector import StockProjector
 
 
 def _good(symbol: str, change: float = 4.0) -> dict:

@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from unittest.mock import MagicMock
 
-from src.alerts.alert_engine import AlertEngine
+from markethelm.alerts.alert_engine import AlertEngine
 
 
 def _price_alert(**overrides):

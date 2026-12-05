@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import pytest
 
-from src.alerts.notifiers.email_delivery import (
+from markethelm.alerts.notifiers.email_delivery import (
     MailgunEmailBackend,
     build_mailgun_backend,
     normalize_mailgun_domain,

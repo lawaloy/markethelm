@@ -2,15 +2,15 @@
 
 from unittest.mock import MagicMock, patch
 
-from src.alerts.symbol_prices import (
+from markethelm.alerts.symbol_prices import (
     prices_from_saved_daily_data,
     resolve_symbol_prices,
     saved_quote_details,
 )
-from src.storage.market_bars import latest_saved_quotes, upsert_market_bars
+from markethelm.storage.market_bars import latest_saved_quotes, upsert_market_bars
 
 
-@patch("dashboard.backend.services.data_loader.get_data_loader")
+@patch("markethelm.dashboard.services.data_loader.get_data_loader")
 def test_prices_from_saved_daily_data(mock_get_loader, tmp_path):
     mock_get_loader.return_value.data_dir = tmp_path
     upsert_market_bars(
@@ -21,14 +21,14 @@ def test_prices_from_saved_daily_data(mock_get_loader, tmp_path):
     assert prices_from_saved_daily_data() == {"AAPL": 180.5, "GOOGL": 170.25}
 
 
-@patch("dashboard.backend.services.data_loader.get_data_loader")
+@patch("markethelm.dashboard.services.data_loader.get_data_loader")
 def test_saved_quote_details_ignores_mock_data_directory(mock_get_loader):
     assert saved_quote_details() == {}
     assert isinstance(mock_get_loader.return_value.data_dir, MagicMock)
 
 
-@patch("src.services.data_fetcher.StockDataFetcher")
-@patch("src.alerts.symbol_prices.prices_from_saved_daily_data", return_value={"AAPL": 180.5})
+@patch("markethelm.services.data_fetcher.StockDataFetcher")
+@patch("markethelm.alerts.symbol_prices.prices_from_saved_daily_data", return_value={"AAPL": 180.5})
 def test_resolve_symbol_prices_fetches_missing(_mock_saved, mock_fetcher_cls):
     fetcher = MagicMock()
     fetcher.fetch_symbol_data.return_value = {"symbol": "NVDA", "close": 900.0}
@@ -41,7 +41,7 @@ def test_resolve_symbol_prices_fetches_missing(_mock_saved, mock_fetcher_cls):
 
 
 @patch(
-    "src.alerts.symbol_prices.prices_from_saved_daily_data",
+    "markethelm.alerts.symbol_prices.prices_from_saved_daily_data",
     return_value={"AAPL": 180.5, "MSFT": 400.0},
 )
 def test_resolve_symbol_prices_skips_blank_and_dedupes_case(_mock_saved):
@@ -55,7 +55,7 @@ def test_resolve_symbol_prices_skips_blank_and_dedupes_case(_mock_saved):
 
 
 @patch(
-    "src.alerts.symbol_prices.prices_from_saved_daily_data",
+    "markethelm.alerts.symbol_prices.prices_from_saved_daily_data",
     return_value={"AAPL": 180.5, "MSFT": 400.0},
 )
 def test_resolve_symbol_prices_strips_surrounding_whitespace(_mock_saved):
@@ -72,7 +72,7 @@ def test_resolve_symbol_prices_returns_empty_for_blank_only_input():
     assert resolve_symbol_prices(["", "   "], fetch_missing=False) == {}
 
 
-@patch("dashboard.backend.services.data_loader.get_data_loader")
+@patch("markethelm.dashboard.services.data_loader.get_data_loader")
 def test_prices_from_saved_daily_data_skips_invalid_symbol_tokens(mock_get_loader, tmp_path):
     """None/NaN/blank symbols must not enter the quote map as NONE/NAN."""
     upsert_market_bars(
@@ -90,7 +90,7 @@ def test_prices_from_saved_daily_data_skips_invalid_symbol_tokens(mock_get_loade
     assert prices_from_saved_daily_data() == {"AAPL": 180.5, "MSFT": 400.0}
 
 
-@patch("dashboard.backend.services.data_loader.get_data_loader")
+@patch("markethelm.dashboard.services.data_loader.get_data_loader")
 def test_prices_from_saved_daily_data_skips_invalid_rows_and_loader_errors(
     mock_get_loader, tmp_path
 ):
@@ -119,21 +119,21 @@ def test_prices_from_saved_daily_data_skips_invalid_rows_and_loader_errors(
     assert prices_from_saved_daily_data() == {}
 
 
-@patch("dashboard.backend.services.data_loader.get_data_loader")
+@patch("markethelm.dashboard.services.data_loader.get_data_loader")
 def test_prices_from_saved_daily_data_soft_fails_loader_oserror(mock_get_loader):
     """Unreadable data dirs must not crash alert quote pickers."""
     mock_get_loader.side_effect = OSError("permission denied")
     assert prices_from_saved_daily_data() == {}
 
 
-@patch("dashboard.backend.services.data_loader.get_data_loader")
+@patch("markethelm.dashboard.services.data_loader.get_data_loader")
 def test_prices_from_saved_daily_data_soft_fails_loader_runtime_error(mock_get_loader):
     """Loader boot / runtime failures must degrade to empty saved prices."""
     mock_get_loader.side_effect = RuntimeError("data loader unavailable")
     assert prices_from_saved_daily_data() == {}
 
 
-@patch("dashboard.backend.services.data_loader.get_data_loader")
+@patch("markethelm.dashboard.services.data_loader.get_data_loader")
 def test_prices_from_saved_daily_data_keeps_zero_close(mock_get_loader, tmp_path):
     """A $0 saved close must still seed the picker; `if not close` would refetch."""
     upsert_market_bars(
@@ -148,9 +148,9 @@ def test_prices_from_saved_daily_data_keeps_zero_close(mock_get_loader, tmp_path
     assert prices_from_saved_daily_data() == {"AAPL": 0.0, "MSFT": 400.0}
 
 
-@patch("src.services.data_fetcher.StockDataFetcher")
+@patch("markethelm.services.data_fetcher.StockDataFetcher")
 @patch(
-    "src.alerts.symbol_prices.prices_from_saved_daily_data",
+    "markethelm.alerts.symbol_prices.prices_from_saved_daily_data",
     return_value={"AAPL": 0.0},
 )
 def test_resolve_symbol_prices_does_not_fetch_when_saved_close_is_zero(
@@ -162,8 +162,8 @@ def test_resolve_symbol_prices_does_not_fetch_when_saved_close_is_zero(
     mock_fetcher_cls.assert_not_called()
 
 
-@patch("src.services.data_fetcher.StockDataFetcher")
-@patch("src.alerts.symbol_prices.prices_from_saved_daily_data", return_value={})
+@patch("markethelm.services.data_fetcher.StockDataFetcher")
+@patch("markethelm.alerts.symbol_prices.prices_from_saved_daily_data", return_value={})
 def test_resolve_symbol_prices_keeps_zero_live_quote(_mock_saved, mock_fetcher_cls):
     fetcher = MagicMock()
     fetcher.fetch_symbol_data.return_value = {"symbol": "MSFT", "close": 0}
@@ -175,7 +175,7 @@ def test_resolve_symbol_prices_keeps_zero_live_quote(_mock_saved, mock_fetcher_c
     fetcher.fetch_symbol_data.assert_called_once_with("MSFT")
 
 
-@patch("dashboard.backend.services.data_loader.get_data_loader")
+@patch("markethelm.dashboard.services.data_loader.get_data_loader")
 def test_prices_from_saved_daily_data_skips_non_finite_closes(mock_get_loader, tmp_path):
     """NaN/inf closes must not enter the quote map as JSON-null floats."""
     upsert_market_bars(
@@ -239,8 +239,8 @@ def test_latest_saved_quote_invalid_provider_time_falls_back_to_trade_date(tmp_p
     }
 
 
-@patch("src.services.data_fetcher.StockDataFetcher")
-@patch("src.alerts.symbol_prices.prices_from_saved_daily_data", return_value={})
+@patch("markethelm.services.data_fetcher.StockDataFetcher")
+@patch("markethelm.alerts.symbol_prices.prices_from_saved_daily_data", return_value={})
 def test_resolve_symbol_prices_skips_non_finite_live_quotes(_mock_saved, mock_fetcher_cls):
     """Live Finnhub quotes with NaN/inf closes must not enter the quote map."""
     fetcher = MagicMock()
@@ -261,9 +261,11 @@ def test_resolve_symbol_prices_skips_non_finite_live_quotes(_mock_saved, mock_fe
     assert prices == {"OK": 12.5}
 
 
-@patch("src.services.data_fetcher.StockDataFetcher", side_effect=ValueError("API key required"))
 @patch(
-    "src.alerts.symbol_prices.prices_from_saved_daily_data",
+    "markethelm.services.data_fetcher.StockDataFetcher", side_effect=ValueError("API key required")
+)
+@patch(
+    "markethelm.alerts.symbol_prices.prices_from_saved_daily_data",
     return_value={"AAPL": 180.5},
 )
 def test_resolve_symbol_prices_keeps_saved_when_live_fetcher_unavailable(
@@ -273,8 +275,8 @@ def test_resolve_symbol_prices_keeps_saved_when_live_fetcher_unavailable(
     assert prices == {"AAPL": 180.5}
 
 
-@patch("src.services.data_fetcher.StockDataFetcher")
-@patch("src.alerts.symbol_prices.prices_from_saved_daily_data", return_value={})
+@patch("markethelm.services.data_fetcher.StockDataFetcher")
+@patch("markethelm.alerts.symbol_prices.prices_from_saved_daily_data", return_value={})
 def test_resolve_symbol_prices_duplicates_do_not_starve_live_cap(_mock_saved, mock_fetcher_cls):
     """Padded duplicates must unique before the 15-symbol live-fetch budget.
 
@@ -300,8 +302,8 @@ def test_resolve_symbol_prices_duplicates_do_not_starve_live_cap(_mock_saved, mo
     mock_fetcher_cls.assert_called_once_with(include_profile=False)
 
 
-@patch("src.services.data_fetcher.StockDataFetcher")
-@patch("src.alerts.symbol_prices.prices_from_saved_daily_data", return_value={})
+@patch("markethelm.services.data_fetcher.StockDataFetcher")
+@patch("markethelm.alerts.symbol_prices.prices_from_saved_daily_data", return_value={})
 def test_resolve_symbol_prices_caps_live_fetches_and_skips_bad_quotes(
     _mock_saved, mock_fetcher_cls
 ):

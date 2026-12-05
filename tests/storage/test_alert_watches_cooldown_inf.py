@@ -6,14 +6,14 @@ import math
 
 import pytest
 
-from src.storage.alert_watches import (
+from markethelm.storage.alert_watches import (
     _safe_cooldown_minutes,
     get_watch,
     list_watches_for_symbol,
     sync_watches_from_config,
 )
-from src.storage.database import get_connection, init_database
-from src.storage.users import create_user
+from markethelm.storage.database import get_connection, init_database
+from markethelm.storage.users import create_user
 
 
 @pytest.fixture

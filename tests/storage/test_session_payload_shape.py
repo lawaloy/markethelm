@@ -8,8 +8,8 @@ import time
 
 import pytest
 
-from src.storage import session as session_mod
-from src.storage.session import AuthError, decode_access_token
+from markethelm.storage import session as session_mod
+from markethelm.storage.session import AuthError, decode_access_token
 
 
 @pytest.fixture

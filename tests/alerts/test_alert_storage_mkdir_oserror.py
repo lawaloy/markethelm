@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 import pytest
 
-from src.alerts.alert_storage import AlertStorage
+from markethelm.alerts.alert_storage import AlertStorage
 
 
 def test_init_mkdir_oserror_raises(tmp_path):

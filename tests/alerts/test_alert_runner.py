@@ -4,17 +4,17 @@ from unittest.mock import MagicMock, call, patch
 
 import pandas as pd
 
-from src.alerts.alert_paths import get_enabled_watch_symbols
-from src.alerts.alert_runner import (
+from markethelm.alerts.alert_paths import get_enabled_watch_symbols
+from markethelm.alerts.alert_runner import (
     _fetch_missing_watch_quotes,
     _stocks_from_daily_df,
     evaluate_alerts_from_latest_data,
 )
 
 
-@patch("src.alerts.alert_runner.AlertEngine")
-@patch("src.alerts.alert_runner.get_enabled_watch_symbols", return_value=[])
-@patch("dashboard.backend.services.data_loader.get_data_loader")
+@patch("markethelm.alerts.alert_runner.AlertEngine")
+@patch("markethelm.alerts.alert_runner.get_enabled_watch_symbols", return_value=[])
+@patch("markethelm.dashboard.services.data_loader.get_data_loader")
 def test_evaluate_alerts_from_latest_data(mock_get_loader, _mock_watch_symbols, mock_engine_cls):
     loader = MagicMock()
     loader.get_latest_date.return_value = "2026-05-20"
@@ -36,10 +36,10 @@ def test_evaluate_alerts_from_latest_data(mock_get_loader, _mock_watch_symbols, 
     assert stocks == [{"symbol": "AAPL", "close": 180.0}, {"symbol": "MSFT", "close": 420.0}]
 
 
-@patch("src.alerts.alert_runner._fetch_missing_watch_quotes")
-@patch("src.alerts.alert_runner.AlertEngine")
-@patch("src.alerts.alert_runner.get_enabled_watch_symbols", return_value=["NVDA"])
-@patch("dashboard.backend.services.data_loader.get_data_loader")
+@patch("markethelm.alerts.alert_runner._fetch_missing_watch_quotes")
+@patch("markethelm.alerts.alert_runner.AlertEngine")
+@patch("markethelm.alerts.alert_runner.get_enabled_watch_symbols", return_value=["NVDA"])
+@patch("markethelm.dashboard.services.data_loader.get_data_loader")
 def test_evaluate_alerts_fetches_missing_watch_symbols(
     mock_get_loader, _mock_watch_symbols, mock_engine_cls, mock_fetch_missing
 ):
@@ -62,7 +62,7 @@ def test_evaluate_alerts_fetches_missing_watch_symbols(
     assert stocks[-1] == {"symbol": "NVDA", "close": 900.0}
 
 
-@patch("src.services.data_fetcher.StockDataFetcher")
+@patch("markethelm.services.data_fetcher.StockDataFetcher")
 def test_fetch_missing_watch_quotes_skips_present_symbols_and_recovers_from_failures(
     mock_fetcher_cls, caplog
 ):
@@ -101,7 +101,7 @@ def test_fetch_missing_watch_quotes_skips_present_symbols_and_recovers_from_fail
     assert "Failed to fetch quote for watch symbol MSFT" in caplog.text
 
 
-@patch("src.services.data_fetcher.StockDataFetcher")
+@patch("markethelm.services.data_fetcher.StockDataFetcher")
 def test_fetch_missing_watch_quotes_does_not_initialize_fetcher_when_all_symbols_present(
     mock_fetcher_cls,
 ):
@@ -113,7 +113,7 @@ def test_fetch_missing_watch_quotes_does_not_initialize_fetcher_when_all_symbols
     mock_fetcher_cls.assert_not_called()
 
 
-@patch("src.services.data_fetcher.StockDataFetcher")
+@patch("markethelm.services.data_fetcher.StockDataFetcher")
 def test_fetch_missing_watch_quotes_soft_fails_when_fetcher_cannot_boot(mock_fetcher_cls, caplog):
     mock_fetcher_cls.side_effect = RuntimeError("missing FINNHUB_API_KEY")
     stocks = [{"symbol": "AAPL", "close": 180.0}]
@@ -126,7 +126,7 @@ def test_fetch_missing_watch_quotes_soft_fails_when_fetcher_cannot_boot(mock_fet
     mock_fetcher_cls.assert_called_once_with(include_profile=False)
 
 
-@patch("src.services.data_fetcher.StockDataFetcher")
+@patch("markethelm.services.data_fetcher.StockDataFetcher")
 def test_fetch_missing_watch_quotes_skips_invalid_live_prices(mock_fetcher_cls, caplog):
     fetcher = MagicMock()
 
@@ -152,7 +152,7 @@ def test_fetch_missing_watch_quotes_skips_invalid_live_prices(mock_fetcher_cls, 
     assert fetcher.fetch_symbol_data.call_count == 2
 
 
-@patch("src.services.data_fetcher.StockDataFetcher")
+@patch("markethelm.services.data_fetcher.StockDataFetcher")
 def test_fetch_missing_watch_quotes_keeps_zero_live_close(mock_fetcher_cls):
     """Live Finnhub 0.0 must enrich the watch; `if not close` would skip the send."""
     fetcher = MagicMock()
@@ -171,7 +171,7 @@ def test_fetch_missing_watch_quotes_keeps_zero_live_close(mock_fetcher_cls):
     fetcher.fetch_symbol_data.assert_called_once_with("MSFT")
 
 
-@patch("src.services.data_fetcher.StockDataFetcher")
+@patch("markethelm.services.data_fetcher.StockDataFetcher")
 def test_fetch_missing_watch_quotes_skips_non_finite_live_prices(mock_fetcher_cls, caplog):
     """NaN/inf live closes must not enter alert evaluation stocks."""
     fetcher = MagicMock()
@@ -268,9 +268,9 @@ def test_stocks_from_daily_df_skips_invalid_symbol_tokens():
     ]
 
 
-@patch("src.alerts.alert_runner.AlertEngine")
-@patch("src.alerts.alert_runner.get_enabled_watch_symbols", return_value=[])
-@patch("dashboard.backend.services.data_loader.get_data_loader")
+@patch("markethelm.alerts.alert_runner.AlertEngine")
+@patch("markethelm.alerts.alert_runner.get_enabled_watch_symbols", return_value=[])
+@patch("markethelm.dashboard.services.data_loader.get_data_loader")
 def test_evaluate_alerts_keeps_valid_rows_when_saved_close_is_corrupt(
     mock_get_loader, _mock_watch_symbols, mock_engine_cls
 ):
@@ -293,7 +293,7 @@ def test_evaluate_alerts_keeps_valid_rows_when_saved_close_is_corrupt(
     engine.evaluate.assert_called_once_with([{"symbol": "AAPL", "close": 180.0}])
 
 
-@patch("src.alerts.alert_runner.AlertEngine")
+@patch("markethelm.alerts.alert_runner.AlertEngine")
 def test_evaluate_alerts_no_engine(mock_engine_cls):
     mock_engine_cls.from_config.return_value = None
 
@@ -303,9 +303,9 @@ def test_evaluate_alerts_no_engine(mock_engine_cls):
     assert result["message"] == "No active watches configured."
 
 
-@patch("src.alerts.alert_runner.AlertEngine")
-@patch("src.alerts.alert_runner.get_enabled_watch_symbols", return_value=[])
-@patch("dashboard.backend.services.data_loader.get_data_loader")
+@patch("markethelm.alerts.alert_runner.AlertEngine")
+@patch("markethelm.alerts.alert_runner.get_enabled_watch_symbols", return_value=[])
+@patch("markethelm.dashboard.services.data_loader.get_data_loader")
 def test_evaluate_alerts_no_data(mock_get_loader, _mock_watch_symbols, mock_engine_cls):
     mock_engine_cls.from_config.return_value = MagicMock()
     mock_get_loader.return_value.load_daily_data.side_effect = ValueError("missing")

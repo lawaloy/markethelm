@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from src.utils.tickers import normalize_ticker
+from markethelm.utils.tickers import normalize_ticker
 
 
 @pytest.mark.parametrize(

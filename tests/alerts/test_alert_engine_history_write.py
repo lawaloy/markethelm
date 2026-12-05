@@ -2,7 +2,7 @@
 
 from unittest.mock import MagicMock, patch
 
-from src.alerts.alert_engine import AlertEngine
+from markethelm.alerts.alert_engine import AlertEngine
 
 
 def _price_alert(**overrides):
@@ -39,7 +39,7 @@ def test_deliver_event_returns_true_when_history_write_fails():
     engine = AlertEngine([alert], storage=storage)
 
     with patch.object(engine, "_build_notifiers", return_value=[notifier]):
-        with patch("src.alerts.alert_engine.record_notifier_delivery"):
+        with patch("markethelm.alerts.alert_engine.record_notifier_delivery"):
             delivered = engine.deliver_event(alert, event)
 
     assert delivered is True
@@ -68,8 +68,8 @@ def test_evaluate_continues_when_history_write_fails_for_prior_alert():
     notifier = MagicMock()
     notifier.send.return_value = True
 
-    with patch("src.alerts.alert_engine.LogNotifier", return_value=notifier):
-        with patch("src.alerts.alert_engine.record_notifier_delivery"):
+    with patch("markethelm.alerts.alert_engine.LogNotifier", return_value=notifier):
+        with patch("markethelm.alerts.alert_engine.record_notifier_delivery"):
             events = engine.evaluate(
                 [
                     {"symbol": "AAPL", "close": 140.0},

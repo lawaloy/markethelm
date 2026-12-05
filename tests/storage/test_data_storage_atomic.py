@@ -8,9 +8,9 @@ from unittest.mock import patch
 
 import pytest
 
-from src.storage.data_storage import DataStorage
-from src.storage.market_bars import load_market_bars
-from src.storage.projections_store import load_daily_summary, load_projections
+from markethelm.storage.data_storage import DataStorage
+from markethelm.storage.market_bars import load_market_bars
+from markethelm.storage.projections_store import load_daily_summary, load_projections
 
 
 @pytest.fixture

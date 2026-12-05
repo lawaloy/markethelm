@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from src.storage.alert_watches import (
+from markethelm.storage.alert_watches import (
     MAX_DELIVERY_LOG,
     InvalidAlertWatchConfig,
     latest_deliveries_for_user,
@@ -14,9 +14,9 @@ from src.storage.alert_watches import (
     record_delivery,
     validate_watches_config,
 )
-from src.storage.database import get_connection, init_database
-from src.storage.user_alerts import save_user_alerts_config
-from src.storage.users import create_user
+from markethelm.storage.database import get_connection, init_database
+from markethelm.storage.user_alerts import save_user_alerts_config
+from markethelm.storage.users import create_user
 
 
 @pytest.fixture

@@ -2,8 +2,8 @@
 
 import pytest
 
-from src.storage.database import get_connection, init_database
-from src.storage.users import (
+from markethelm.storage.database import get_connection, init_database
+from markethelm.storage.users import (
     UserError,
     _hash_password,
     _verify_password,

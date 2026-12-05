@@ -8,7 +8,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.workflows.tracker import StockTrackerWorkflow
+from markethelm.workflows.tracker import StockTrackerWorkflow
 
 
 @pytest.fixture
@@ -48,10 +48,12 @@ class TestStockTrackerWorkflow:
     """Test workflow with mocked dependencies."""
 
     @patch.dict("os.environ", {"OPENAI_API_KEY": ""}, clear=False)
-    @patch("src.workflows.tracker.get_indices_to_track", return_value=["S&P 500", "NASDAQ-100"])
-    @patch("src.workflows.tracker.StockDataFetcher")
-    @patch("src.workflows.tracker.DataStorage")
-    @patch("src.workflows.tracker.AlertEngine")
+    @patch(
+        "markethelm.workflows.tracker.get_indices_to_track", return_value=["S&P 500", "NASDAQ-100"]
+    )
+    @patch("markethelm.workflows.tracker.StockDataFetcher")
+    @patch("markethelm.workflows.tracker.DataStorage")
+    @patch("markethelm.workflows.tracker.AlertEngine")
     def test_workflow_run_success(
         self,
         mock_alert,
@@ -94,10 +96,10 @@ class TestStockTrackerWorkflow:
         assert result["ai_summary"] is not None
 
     @patch.dict("os.environ", {"OPENAI_API_KEY": ""}, clear=False)
-    @patch("src.workflows.tracker.get_indices_to_track", return_value=["S&P 500"])
-    @patch("src.workflows.tracker.StockDataFetcher")
-    @patch("src.workflows.tracker.DataStorage")
-    @patch("src.workflows.tracker.AlertEngine")
+    @patch("markethelm.workflows.tracker.get_indices_to_track", return_value=["S&P 500"])
+    @patch("markethelm.workflows.tracker.StockDataFetcher")
+    @patch("markethelm.workflows.tracker.DataStorage")
+    @patch("markethelm.workflows.tracker.AlertEngine")
     def test_workflow_run_persists_explicit_trade_date(
         self,
         mock_alert,
@@ -131,10 +133,10 @@ class TestStockTrackerWorkflow:
         assert mock_storage.save_summary.call_args.kwargs["date"] == session
         assert mock_storage.save_projections.call_args.kwargs["date"] == session
 
-    @patch("src.workflows.tracker.get_indices_to_track", return_value=["S&P 500"])
-    @patch("src.workflows.tracker.StockDataFetcher")
-    @patch("src.workflows.tracker.DataStorage")
-    @patch("src.workflows.tracker.AlertEngine")
+    @patch("markethelm.workflows.tracker.get_indices_to_track", return_value=["S&P 500"])
+    @patch("markethelm.workflows.tracker.StockDataFetcher")
+    @patch("markethelm.workflows.tracker.DataStorage")
+    @patch("markethelm.workflows.tracker.AlertEngine")
     def test_workflow_handles_fetch_failure(
         self, mock_alert, mock_storage_cls, mock_fetcher_cls, mock_indices
     ):
@@ -153,10 +155,10 @@ class TestStockTrackerWorkflow:
         assert result["success"] is False
         assert "error" in result
 
-    @patch("src.workflows.tracker.get_indices_to_track", return_value=["S&P 500"])
-    @patch("src.workflows.tracker.StockDataFetcher")
-    @patch("src.workflows.tracker.DataStorage")
-    @patch("src.workflows.tracker.AlertEngine")
+    @patch("markethelm.workflows.tracker.get_indices_to_track", return_value=["S&P 500"])
+    @patch("markethelm.workflows.tracker.StockDataFetcher")
+    @patch("markethelm.workflows.tracker.DataStorage")
+    @patch("markethelm.workflows.tracker.AlertEngine")
     def test_fetch_failure_still_records_due_forecast_outcomes(
         self, mock_alert, mock_storage_cls, mock_fetcher_cls, mock_indices
     ):
@@ -221,10 +223,10 @@ class TestStockTrackerWorkflow:
         workflow.storage.record_forecast_run.assert_not_called()
 
     @patch.dict("os.environ", {"OPENAI_API_KEY": ""}, clear=False)
-    @patch("src.workflows.tracker.get_indices_to_track", return_value=["S&P 500"])
-    @patch("src.workflows.tracker.StockDataFetcher")
-    @patch("src.workflows.tracker.DataStorage")
-    @patch("src.workflows.tracker.AlertEngine")
+    @patch("markethelm.workflows.tracker.get_indices_to_track", return_value=["S&P 500"])
+    @patch("markethelm.workflows.tracker.StockDataFetcher")
+    @patch("markethelm.workflows.tracker.DataStorage")
+    @patch("markethelm.workflows.tracker.AlertEngine")
     def test_analyze_and_projections_soft_fail(
         self,
         mock_alert,
@@ -265,11 +267,11 @@ class TestStockTrackerWorkflow:
         mock_storage.save_daily_data.assert_called_once()
         mock_storage.save_summary.assert_called_once()
 
-    @patch("src.alerts.alert_paths.get_enabled_watch_symbols", return_value=["AAPL", "MSFT"])
-    @patch("src.workflows.tracker.get_indices_to_track", return_value=["S&P 500"])
-    @patch("src.workflows.tracker.StockDataFetcher")
-    @patch("src.workflows.tracker.DataStorage")
-    @patch("src.workflows.tracker.AlertEngine")
+    @patch("markethelm.alerts.alert_paths.get_enabled_watch_symbols", return_value=["AAPL", "MSFT"])
+    @patch("markethelm.workflows.tracker.get_indices_to_track", return_value=["S&P 500"])
+    @patch("markethelm.workflows.tracker.StockDataFetcher")
+    @patch("markethelm.workflows.tracker.DataStorage")
+    @patch("markethelm.workflows.tracker.AlertEngine")
     def test_fetch_data_treats_padded_index_symbols_as_already_present(
         self,
         mock_alert,
@@ -321,13 +323,14 @@ class TestStockTrackerWorkflow:
         assert "MSFT" in symbols
         assert any(str(s).strip().upper() == "AAPL" for s in symbols)
 
-    @patch("src.workflows.tracker.get_indices_to_track", return_value=["S&P 500"])
+    @patch("markethelm.workflows.tracker.get_indices_to_track", return_value=["S&P 500"])
     @patch(
-        "src.alerts.alert_paths.get_enabled_watch_symbols", return_value=["TSLA", "AAPL", "TSLA"]
+        "markethelm.alerts.alert_paths.get_enabled_watch_symbols",
+        return_value=["TSLA", "AAPL", "TSLA"],
     )
-    @patch("src.workflows.tracker.StockDataFetcher")
-    @patch("src.workflows.tracker.DataStorage")
-    @patch("src.workflows.tracker.AlertEngine")
+    @patch("markethelm.workflows.tracker.StockDataFetcher")
+    @patch("markethelm.workflows.tracker.DataStorage")
+    @patch("markethelm.workflows.tracker.AlertEngine")
     def test_fetch_data_includes_missing_watch_symbols_once(
         self,
         mock_alert,
@@ -395,11 +398,13 @@ class TestStockTrackerWorkflow:
         assert "disk full" in failed["error"]
 
     @patch.dict("os.environ", {"OPENAI_API_KEY": ""}, clear=False)
-    @patch("src.alerts.alert_paths.get_enabled_watch_symbols", return_value=[])
-    @patch("src.workflows.tracker.get_indices_to_track", return_value=["S&P 500", "NASDAQ-100"])
-    @patch("src.workflows.tracker.StockDataFetcher")
-    @patch("src.workflows.tracker.DataStorage")
-    @patch("src.workflows.tracker.AlertEngine")
+    @patch("markethelm.alerts.alert_paths.get_enabled_watch_symbols", return_value=[])
+    @patch(
+        "markethelm.workflows.tracker.get_indices_to_track", return_value=["S&P 500", "NASDAQ-100"]
+    )
+    @patch("markethelm.workflows.tracker.StockDataFetcher")
+    @patch("markethelm.workflows.tracker.DataStorage")
+    @patch("markethelm.workflows.tracker.AlertEngine")
     def test_workflow_top_n_stocks_keeps_highest_volume(
         self,
         mock_alert,

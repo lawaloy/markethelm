@@ -2,7 +2,7 @@
 
 import math
 
-from src.analysis.ai_summarizer import AISummarizer
+from markethelm.analysis.ai_summarizer import AISummarizer
 
 
 def test_demo_summary_coerces_null_average_change() -> None:

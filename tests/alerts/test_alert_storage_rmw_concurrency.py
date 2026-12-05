@@ -6,7 +6,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from src.alerts.alert_storage import AlertStorage
+from markethelm.alerts.alert_storage import AlertStorage
 
 
 def test_save_retries_transient_windows_replace_denial(tmp_path, monkeypatch):

@@ -1,6 +1,6 @@
 """Put the repository root on ``sys.path`` for scripts run as ``python e2e/scripts/<name>.py``.
 
-Import this module before any ``src`` / ``dashboard`` imports.
+Import this module before any ``markethelm`` imports.
 """
 
 import sys

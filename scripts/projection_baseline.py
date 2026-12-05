@@ -20,11 +20,11 @@ try:
 except ImportError:  # run as ``python scripts/<name>.py``: repo root not on sys.path yet
     import _repo_path
 
-from src.analysis.backtesting import backtest_data_dir
-from src.analysis.forward_evaluation import forward_report
-from src.analysis.projection_validation import validation_data_dir
-from src.core.logger import configure_logging
-from src.storage.database import database_enabled
+from markethelm.analysis.backtesting import backtest_data_dir
+from markethelm.analysis.forward_evaluation import forward_report
+from markethelm.analysis.projection_validation import validation_data_dir
+from markethelm.core.logger import configure_logging
+from markethelm.storage.database import database_enabled
 
 ROOT = _repo_path.ROOT
 

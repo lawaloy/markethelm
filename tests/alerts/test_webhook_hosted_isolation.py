@@ -1,6 +1,6 @@
 """Hosted-mode webhook URL/format isolation (process-wide env must not leak)."""
 
-from src.alerts.notifiers.webhook_notifier import WebhookNotifier
+from markethelm.alerts.notifiers.webhook_notifier import WebhookNotifier
 
 
 def test_from_alert_ignores_env_url_and_format_when_database_enabled(monkeypatch) -> None:

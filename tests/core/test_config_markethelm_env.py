@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from src.core.config import _DEFAULT_INDICES, get_indices_to_track
+from markethelm.core.config import _DEFAULT_INDICES, get_indices_to_track
 
 
 def test_loads_indices_from_markethelm_config_env(monkeypatch, tmp_path):

@@ -4,11 +4,11 @@ from unittest.mock import patch
 
 import pytest
 
-from src.alerts.job_processor import _process_deliver
-from src.storage.alert_jobs import JOB_DELIVER, claim_jobs, enqueue_job
-from src.storage.alert_watches import get_last_triggered, sync_watches_from_config
-from src.storage.database import get_connection, init_database
-from src.storage.users import create_user
+from markethelm.alerts.job_processor import _process_deliver
+from markethelm.storage.alert_jobs import JOB_DELIVER, claim_jobs, enqueue_job
+from markethelm.storage.alert_watches import get_last_triggered, sync_watches_from_config
+from markethelm.storage.database import get_connection, init_database
+from markethelm.storage.users import create_user
 
 
 @pytest.fixture
@@ -71,7 +71,7 @@ def test_late_original_worker_does_not_redeliver_after_recovery(db_user) -> None
     assert len(worker_b_jobs) == 1
     assert worker_b_jobs[0]["attempts"] == 2
 
-    with patch("src.alerts.alert_engine.LogNotifier.send", return_value=True) as mock_send:
+    with patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=True) as mock_send:
         assert _process_deliver(worker_b_jobs[0]) is True
         assert mock_send.call_count == 1
         trigger_after_b = get_last_triggered(db_user, "aapl-low")

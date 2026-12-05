@@ -9,9 +9,9 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-import src.storage.database as database
-from src.analysis.forecast_models import ForecastModel, builtin_models, protocol_definition
-from src.storage.forecast_ledger import (
+import markethelm.storage.database as database
+from markethelm.analysis.forecast_models import ForecastModel, builtin_models, protocol_definition
+from markethelm.storage.forecast_ledger import (
     ForecastConflict,
     ledger_connection,
     ledger_snapshot,
@@ -19,8 +19,8 @@ from src.storage.forecast_ledger import (
     record_forecast_run,
     score_pending,
 )
-from src.storage.market_bars import upsert_market_bars
-from src.storage.projections_store import upsert_projections
+from markethelm.storage.market_bars import upsert_market_bars
+from markethelm.storage.projections_store import upsert_projections
 from tests.helpers.forecasts import LATER, NOW, outcome, projection, record, stock
 
 
@@ -240,7 +240,7 @@ def test_changed_scoring_implementation_cannot_mix_into_a_frozen_protocol(ledger
     record(ledger)
     definition = protocol_definition()
     monkeypatch.setattr(
-        "src.storage.forecast_ledger.protocol_definition",
+        "markethelm.storage.forecast_ledger.protocol_definition",
         lambda: {
             **definition,
             "scoring_implementation_sha256": "changed",

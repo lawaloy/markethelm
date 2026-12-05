@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from unittest.mock import MagicMock
 
-from src.cli import alerts_commands
+from markethelm.cli import alerts_commands
 
 
 def test_format_condition_soft_fails_non_dict_shapes() -> None:

@@ -10,7 +10,7 @@ React dashboard, and an optional hosted persistence/worker subsystem.
 ```text
 markethelm/
 |-- main.py                         # Source-checkout CLI entry point
-|-- src/
+|-- markethelm/                     # Installed Python package
 |   |-- core/                       # Configuration and logging
 |   |-- services/                   # Finnhub client, index/screening/data fetch
 |   |-- analysis/                   # Market analysis, projections, summaries
@@ -18,9 +18,10 @@ markethelm/
 |   |-- trading/                    # Proposed-trade risk decisions; no execution
 |   |-- workflows/                  # Reusable tracker orchestration
 |   |-- alerts/                     # Rules, workers, channels, delivery status
-|   `-- cli/                        # `markethelm` command presentation
+|   |-- cli/                        # `markethelm` command presentation
+|   `-- dashboard/                  # FastAPI routes, auth, rate limits, health
+|       `-- static/                 # Generated production SPA (shipped in the wheel)
 |-- dashboard/
-|   |-- backend/                    # FastAPI routes, auth, rate limits, health
 |   `-- frontend/                   # React/TypeScript SPA
 |       `-- src/pages/              # Dashboard, brief, history, watches, accounts, recovery
 |-- config/                         # Exchange, filter, and alert examples
@@ -33,9 +34,9 @@ markethelm/
 The [dashboard layout and page map](../dashboard/README.md#project-layout) lists
 the current frontend views and routes.
 
-Business logic belongs in `src/` so the CLI, FastAPI routes, and workers can reuse
+Business logic belongs in `markethelm/` so the CLI, FastAPI routes, and workers can reuse
 it. The frontend communicates with FastAPI through `/api/*` routes. A production
-frontend build is emitted into `dashboard/backend/static/` and served by FastAPI.
+frontend build is emitted into `markethelm/dashboard/static/` and served by FastAPI.
 
 </details>
 
@@ -185,13 +186,13 @@ a recorded positive risk decision alone cannot authorize an order.
 <details>
 <summary><b>External API limiting and retries</b></summary>
 
-`src/services/api_client.py` owns Finnhub request limiting, connection reuse, retry,
+`markethelm/services/api_client.py` owns Finnhub request limiting, connection reuse, retry,
 and `429 Retry-After` behavior. Screening uses a quote-only request; only selected
 symbols receive the more expensive detailed fetch. Configuration should stay
 within the active Finnhub plan rather than relying on a hard-coded provider quota.
 
 This limiter is separate from the dashboard's inbound API rate limiter in
-`dashboard/backend/rate_limit.py`. Hosted API limits are configurable by route
+`markethelm/dashboard/rate_limit.py`. Hosted API limits are configurable by route
 class and use trusted-proxy configuration to determine the client address.
 
 </details>

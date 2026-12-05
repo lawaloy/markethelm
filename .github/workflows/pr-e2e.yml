@@ -33,7 +33,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e .[dev]
-          pip install -r dashboard/backend/requirements.txt
+          pip install -r markethelm/dashboard/requirements.txt
 
       - name: Verify version sync
         run: python scripts/version_sync.py check
@@ -56,7 +56,7 @@ jobs:
       - name: Start API (uvicorn, no reload)
         run: |
           cd "${{ github.workspace }}"
-          python -m uvicorn dashboard.backend.main:app --host 127.0.0.1 --port 8000 &
+          python -m uvicorn markethelm.dashboard.main:app --host 127.0.0.1 --port 8000 &
           for _ in $(seq 1 45); do
             if curl -fsS "http://127.0.0.1:8000/health" | jq -e '.status == "healthy"' >/dev/null; then
               echo "API is up"

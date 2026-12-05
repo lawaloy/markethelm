@@ -24,17 +24,17 @@ tests/
 |-- conftest.py       # Pytest config: adds project root to sys.path
 |-- README.md
 |-- helpers/          # Shared test helpers
-|-- alerts/           # mirrors src/alerts/ (engine, rules, storage, workers, notifiers)
-|-- analysis/         # mirrors src/analysis/
-|-- cli/              # mirrors src/cli/
-|-- core/             # mirrors src/core/
+|-- alerts/           # mirrors markethelm/alerts/ (engine, rules, storage, workers, notifiers)
+|-- analysis/         # mirrors markethelm/analysis/
+|-- cli/              # mirrors markethelm/cli/
+|-- core/             # mirrors markethelm/core/
 |-- dashboard/        # mirrors dashboard/ (backend API and services)
 |-- integration/      # PostgreSQL storage and provider-resilience tests
 |-- scripts/          # scripts/ helpers plus workflow and compose hygiene checks
-|-- services/         # mirrors src/services/
-|-- storage/          # mirrors src/storage/ (accounts, alerts, market bars, migrations)
-|-- utils/            # mirrors src/utils/
-`-- workflows/        # mirrors src/workflows/
+|-- services/         # mirrors markethelm/services/
+|-- storage/          # mirrors markethelm/storage/ (accounts, alerts, market bars, migrations)
+|-- utils/            # mirrors markethelm/utils/
+`-- workflows/        # mirrors markethelm/workflows/
 ```
 
 </details>
@@ -45,8 +45,8 @@ tests/
 
 `conftest.py` adds the project root to `sys.path`, so tests can use:
 
-- `from src.analysis.xxx import ...`
-- `from dashboard.backend.services.xxx import ...`
+- `from markethelm.analysis.xxx import ...`
+- `from markethelm.dashboard.services.xxx import ...`
 
 No manual `sys.path.insert` is needed in individual test files.
 
@@ -113,7 +113,7 @@ python -m pytest tests/core/test_config.py::TestCoreConfig::test_default_indices
 
 ```bash
 pip install pytest-cov
-python -m pytest tests/ --ignore=tests/integration/test_postgresql_storage.py --cov=src --cov-report=html
+python -m pytest tests/ --ignore=tests/integration/test_postgresql_storage.py --cov=markethelm --cov-report=html
 ```
 
 </details>
@@ -126,17 +126,17 @@ python -m pytest tests/ --ignore=tests/integration/test_postgresql_storage.py --
 
 | Module                                      | Tests                                             |
 | ------------------------------------------- | ------------------------------------------------- |
-| `src/core/config.py`                        | Configuration loading and defaults                |
-| `src/core/logger.py`                        | Logging setup and handlers                        |
-| `src/services/api_client.py`                | Rate limiting and Finnhub API                     |
-| `src/analysis/analyzer.py`                  | Stock data analysis                               |
-| `src/analysis/ai_summarizer.py`             | Demo summary, fallback when no API key            |
-| `src/analysis/projector.py`                 | Stock projections and recommendations             |
-| `src/storage/data_storage.py`               | Data persistence                                  |
-| `src/workflows/tracker.py`                  | Workflow integration with mocked deps             |
-| `src/alerts/notifiers/webhook_notifier.py`  | Webhook URL resolution, POST payload              |
-| `dashboard/backend/api`                     | Market, summary, health, history (incl. accuracy) |
-| `dashboard/backend/services/data_loader.py` | Data loading, projection accuracy computation     |
+| `markethelm/core/config.py`                        | Configuration loading and defaults                |
+| `markethelm/core/logger.py`                        | Logging setup and handlers                        |
+| `markethelm/services/api_client.py`                | Rate limiting and Finnhub API                     |
+| `markethelm/analysis/analyzer.py`                  | Stock data analysis                               |
+| `markethelm/analysis/ai_summarizer.py`             | Demo summary, fallback when no API key            |
+| `markethelm/analysis/projector.py`                 | Stock projections and recommendations             |
+| `markethelm/storage/data_storage.py`               | Data persistence                                  |
+| `markethelm/workflows/tracker.py`                  | Workflow integration with mocked deps             |
+| `markethelm/alerts/notifiers/webhook_notifier.py`  | Webhook URL resolution, POST payload              |
+| `markethelm/dashboard/api`                     | Market, summary, health, history (incl. accuracy) |
+| `markethelm/dashboard/services/data_loader.py` | Data loading, projection accuracy computation     |
 
 </details>
 
@@ -146,7 +146,7 @@ python -m pytest tests/ --ignore=tests/integration/test_postgresql_storage.py --
 
 1. **Mirror the source structure**  
    Place tests in the matching package:
-   - `src/services/foo.py` → `tests/services/test_foo.py`
+   - `markethelm/services/foo.py` → `tests/services/test_foo.py`
 
 2. **Use descriptive names**  
    `test_` prefix, clear docstrings.

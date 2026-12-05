@@ -12,8 +12,8 @@ try:
 except ImportError:  # run as ``python scripts/<name>.py``: repo root not on sys.path yet
     import _repo_path
 
-from src.core.logger import configure_logging
-from src.storage.projections_store import list_projection_dates
+from markethelm.core.logger import configure_logging
+from markethelm.storage.projections_store import list_projection_dates
 
 ROOT = _repo_path.ROOT
 

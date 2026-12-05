@@ -6,11 +6,11 @@ from unittest.mock import patch
 
 import pytest
 
-from src.alerts.alert_engine import AlertEngine, LogNotifier
-from src.alerts.job_processor import _process_deliver, process_job_queue
-from src.alerts.notifiers.email_notifier import EmailNotifier
-from src.alerts.notifiers.webhook_notifier import WebhookNotifier
-from src.storage.alert_jobs import (
+from markethelm.alerts.alert_engine import AlertEngine, LogNotifier
+from markethelm.alerts.job_processor import _process_deliver, process_job_queue
+from markethelm.alerts.notifiers.email_notifier import EmailNotifier
+from markethelm.alerts.notifiers.webhook_notifier import WebhookNotifier
+from markethelm.storage.alert_jobs import (
     JOB_DELIVER,
     JOB_EVALUATE_SYMBOL,
     STATUS_COMPLETED,
@@ -19,10 +19,10 @@ from src.storage.alert_jobs import (
     enqueue_job,
     pending_job_count,
 )
-from src.storage.alert_watches import record_trigger, sync_watches_from_config
-from src.storage.database import get_connection, init_database
-from src.storage.user_alerts import save_user_alerts_config
-from src.storage.users import create_user
+from markethelm.storage.alert_watches import record_trigger, sync_watches_from_config
+from markethelm.storage.database import get_connection, init_database
+from markethelm.storage.user_alerts import save_user_alerts_config
+from markethelm.storage.users import create_user
 
 
 @pytest.fixture
@@ -60,7 +60,7 @@ class TestJobProcessor:
         sync_watches_from_config(db_user, _watch_config())
         enqueue_job(JOB_EVALUATE_SYMBOL, {"symbol": "AAPL", "price": 150.0, "tick_id": "t1"})
 
-        with patch("src.alerts.alert_engine.LogNotifier.send", return_value=True):
+        with patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=True):
             stats = process_job_queue("test-worker")
 
         assert stats["evaluated"] == 1
@@ -76,7 +76,7 @@ class TestJobProcessor:
                 {"symbol": "AAPL", "price": 150.0, "tick_id": f"t{index}"},
             )
 
-        with patch("src.alerts.alert_engine.LogNotifier.send", return_value=True):
+        with patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=True):
             stats = process_job_queue("test-worker", limit=2)
 
         assert stats["evaluated"] == 3
@@ -93,7 +93,7 @@ class TestJobProcessor:
         sync_watches_from_config(other_user, other_config)
         enqueue_job(JOB_EVALUATE_SYMBOL, {"symbol": "AAPL", "price": 150.0, "tick_id": "t1"})
 
-        with patch("src.alerts.alert_engine.LogNotifier.send", return_value=True):
+        with patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=True):
             stats = process_job_queue("test-worker")
 
         assert stats["evaluated"] == 1
@@ -138,7 +138,7 @@ class TestJobProcessor:
             {"user_id": db_user, "alert_id": "aapl-low", "event": event},
         )
 
-        with patch("src.alerts.alert_engine.LogNotifier.send", return_value=True):
+        with patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=True):
             stats = process_job_queue("test-worker")
 
         assert stats["delivered"] == 1
@@ -172,7 +172,7 @@ class TestJobProcessor:
                 ("2000-01-01T00:00:00+00:00", job_id),
             )
 
-        with patch("src.alerts.alert_engine.LogNotifier.send", return_value=True):
+        with patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=True):
             stats = process_job_queue("recovery-worker")
 
         assert stats == {"evaluated": 0, "delivered": 1, "failed": 0}
@@ -207,7 +207,9 @@ class TestJobProcessor:
         )
         claimed = claim_jobs([JOB_DELIVER], "crashed-after-delivery")
 
-        with patch("src.alerts.alert_engine.LogNotifier.send", return_value=True) as mock_send:
+        with patch(
+            "markethelm.alerts.alert_engine.LogNotifier.send", return_value=True
+        ) as mock_send:
             assert _process_deliver(claimed[0]) is True
             with get_connection() as conn:
                 trigger_before = conn.execute(
@@ -258,7 +260,7 @@ class TestJobProcessor:
             max_attempts=1,
         )
 
-        with patch("src.alerts.alert_engine.LogNotifier.send", return_value=False):
+        with patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=False):
             stats = process_job_queue("test-worker")
 
         assert stats["delivered"] == 0
@@ -380,7 +382,7 @@ class TestJobProcessor:
             {"user_id": db_user, "alert_id": "aapl-low", "event": event},
         )
 
-        with patch("src.alerts.alert_engine.LogNotifier.send", return_value=False):
+        with patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=False):
             stats = process_job_queue("test-worker")
 
         assert stats["delivered"] == 0
@@ -437,7 +439,7 @@ class TestJobProcessor:
         sync_watches_from_config(db_user, _watch_config())
         enqueue_job(JOB_EVALUATE_SYMBOL, {"symbol": "AAPL", "price": 150.0})
 
-        with patch("src.alerts.alert_engine.LogNotifier.send", return_value=True):
+        with patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=True):
             stats = process_job_queue("test-worker")
 
         assert stats["evaluated"] == 1
@@ -466,7 +468,7 @@ class TestJobProcessor:
 
         enqueue_job(JOB_EVALUATE_SYMBOL, {"symbol": "AAPL", "price": 150.0, "tick_id": "t1"})
 
-        with patch("src.alerts.notifiers.webhook_notifier.requests.post") as mock_post:
+        with patch("markethelm.alerts.notifiers.webhook_notifier.requests.post") as mock_post:
             mock_post.return_value.status_code = 200
             stats = process_job_queue("test-worker")
 
@@ -483,7 +485,7 @@ class TestJobProcessor:
             {"symbol": "  aapl  ", "price": 150.0, "tick_id": "pad"},
         )
 
-        with patch("src.alerts.alert_engine.LogNotifier.send", return_value=True):
+        with patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=True):
             stats = process_job_queue("test-worker")
 
         assert stats == {"evaluated": 1, "delivered": 1, "failed": 0}
@@ -567,7 +569,7 @@ class TestJobProcessor:
 
         enqueue_job(JOB_EVALUATE_SYMBOL, {"symbol": "AAPL", "price": 150.0})
 
-        with patch("src.alerts.alert_engine.LogNotifier.send", return_value=True):
+        with patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=True):
             stats = process_job_queue("test-worker")
 
         assert stats["evaluated"] == 1
@@ -592,7 +594,7 @@ class TestJobProcessor:
             {"symbol": "AAPL", "price": 150.0, "tick_id": "ok"},
         )
 
-        with patch("src.alerts.alert_engine.LogNotifier.send", return_value=True):
+        with patch("markethelm.alerts.alert_engine.LogNotifier.send", return_value=True):
             stats = process_job_queue("test-worker")
 
         assert stats["evaluated"] == 2
@@ -620,10 +622,10 @@ class TestJobProcessor:
             return [{"id": f"synthetic-{claim_calls['eval']}", "payload": {}}]
 
         with (
-            patch("src.alerts.job_processor.claim_jobs", side_effect=endless_claim),
-            patch("src.alerts.job_processor._process_evaluate_symbol") as process_eval,
-            patch("src.alerts.job_processor.complete_job", return_value=True),
-            caplog.at_level("WARNING", logger="src.alerts.job_processor"),
+            patch("markethelm.alerts.job_processor.claim_jobs", side_effect=endless_claim),
+            patch("markethelm.alerts.job_processor._process_evaluate_symbol") as process_eval,
+            patch("markethelm.alerts.job_processor.complete_job", return_value=True),
+            caplog.at_level("WARNING", logger="markethelm.alerts.job_processor"),
         ):
             stats = process_job_queue(max_batches=3)
 

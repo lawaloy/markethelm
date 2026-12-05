@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 import pytest
 
-from src.storage.database import get_connection
+from markethelm.storage.database import get_connection
 
 
 def test_get_connection_mkdir_oserror_raises_runtime_error(monkeypatch, tmp_path):

@@ -1,7 +1,7 @@
 ARG NODE_BASE_IMAGE=node:22.23.2-alpine
 ARG PYTHON_BASE_IMAGE=python:3.12-slim
 FROM ${NODE_BASE_IMAGE} AS frontend
-WORKDIR /build
+WORKDIR /src/dashboard/frontend
 COPY dashboard/frontend/package*.json ./
 RUN npm ci
 COPY dashboard/frontend/ ./
@@ -14,9 +14,8 @@ RUN apt-get update \
     && apt-get install --no-install-recommends -y libpq5 \
     && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt setup.cfg pyproject.toml MANIFEST.in README.md ./
-COPY src ./src
-COPY dashboard ./dashboard
-COPY --from=frontend /backend/static ./dashboard/backend/static
+COPY markethelm ./markethelm
+COPY --from=frontend /src/markethelm/dashboard/static ./markethelm/dashboard/static
 RUN pip install --no-cache-dir -r requirements.txt && pip install --no-cache-dir . \
     && addgroup --system app && adduser --system --ingroup app app \
     && mkdir -p /var/lib/markethelm/data \
@@ -25,4 +24,4 @@ USER app
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=3)" || exit 1
-CMD ["uvicorn", "dashboard.backend.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips=*"]
+CMD ["uvicorn", "markethelm.dashboard.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips=*"]

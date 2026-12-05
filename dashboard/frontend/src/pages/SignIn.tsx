@@ -6,7 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 
 type AuthMode = 'sign-in' | 'sign-up';
 
-/** Matches backend `MAX_PASSWORD_LENGTH` (src/storage/users.py). */
+/** Matches backend `MAX_PASSWORD_LENGTH` (markethelm/storage/users.py). */
 export const MAX_PASSWORD_LENGTH = 128;
 
 /** Only same-app relative paths; reject protocol-relative and external URLs. */

@@ -4,11 +4,20 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from src.alerts.job_processor import process_job_queue
-from src.storage.alert_jobs import JOB_DELIVER, JOB_EVALUATE_SYMBOL, enqueue_job, pending_job_count
-from src.storage.alert_watches import get_last_triggered, record_trigger, sync_watches_from_config
-from src.storage.database import init_database
-from src.storage.users import create_user
+from markethelm.alerts.job_processor import process_job_queue
+from markethelm.storage.alert_jobs import (
+    JOB_DELIVER,
+    JOB_EVALUATE_SYMBOL,
+    enqueue_job,
+    pending_job_count,
+)
+from markethelm.storage.alert_watches import (
+    get_last_triggered,
+    record_trigger,
+    sync_watches_from_config,
+)
+from markethelm.storage.database import init_database
+from markethelm.storage.users import create_user
 
 
 @pytest.fixture

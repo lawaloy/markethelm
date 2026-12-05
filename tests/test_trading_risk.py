@@ -6,7 +6,7 @@ from decimal import Decimal
 
 import pytest
 
-from src.trading.risk import PortfolioSnapshot, RiskLimits, TradeProposal, evaluate_risk
+from markethelm.trading.risk import PortfolioSnapshot, RiskLimits, TradeProposal, evaluate_risk
 
 NOW = datetime(2026, 11, 20, 15, 0, tzinfo=timezone.utc)
 

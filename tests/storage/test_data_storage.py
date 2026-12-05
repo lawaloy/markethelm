@@ -10,8 +10,12 @@ from unittest.mock import patch
 
 import pandas as pd
 
-from src.storage.data_storage import DataStorage, _data_date_for_filename
-from src.storage.projections_store import load_daily_summary, load_projections, projections_frame
+from markethelm.storage.data_storage import DataStorage, _data_date_for_filename
+from markethelm.storage.projections_store import (
+    load_daily_summary,
+    load_projections,
+    projections_frame,
+)
 
 
 class TestDataDateForFilename:
@@ -19,24 +23,24 @@ class TestDataDateForFilename:
 
     def test_weekday_uses_today(self):
         # 2026-07-22 is a Wednesday.
-        with patch("src.storage.data_storage.datetime") as mock_dt:
+        with patch("markethelm.storage.data_storage.datetime") as mock_dt:
             mock_dt.now.return_value = datetime(2026, 7, 22, 12, 0, 0)
             assert _data_date_for_filename() == date(2026, 7, 22)
 
     def test_saturday_keeps_collection_date(self):
-        with patch("src.storage.data_storage.datetime") as mock_dt:
+        with patch("markethelm.storage.data_storage.datetime") as mock_dt:
             mock_dt.now.return_value = datetime(2026, 7, 25, 9, 0, 0)
             assert _data_date_for_filename() == date(2026, 7, 25)
 
     def test_sunday_keeps_collection_date(self):
-        with patch("src.storage.data_storage.datetime") as mock_dt:
+        with patch("markethelm.storage.data_storage.datetime") as mock_dt:
             mock_dt.now.return_value = datetime(2026, 7, 26, 9, 0, 0)
             assert _data_date_for_filename() == date(2026, 7, 26)
 
     def test_save_daily_data_uses_trade_date_key(self, tmp_path):
         storage = DataStorage(data_dir=str(tmp_path))
         with patch(
-            "src.storage.data_storage._data_date_for_filename",
+            "markethelm.storage.data_storage._data_date_for_filename",
             return_value=date(2026, 7, 24),
         ):
             path = storage.save_daily_data([{"symbol": "AAPL", "name": "Apple", "close": 150.0}])

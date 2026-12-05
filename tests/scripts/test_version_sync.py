@@ -19,7 +19,7 @@ def _write_repo(
 ) -> None:
     """Create the minimal repo shape that version_sync expects."""
     (root / "dashboard" / "frontend").mkdir(parents=True)
-    (root / "dashboard" / "backend").mkdir(parents=True)
+    (root / "markethelm" / "dashboard").mkdir(parents=True)
 
     (root / "setup.cfg").write_text(
         f"[metadata]\nname = markethelm\nversion = {setup_version}\n",
@@ -41,7 +41,7 @@ def _write_repo(
         + "\n",
         encoding="utf-8",
     )
-    (root / "dashboard" / "backend" / "main.py").write_text(
+    (root / "markethelm" / "dashboard" / "main.py").write_text(
         """
 app = FastAPI(
     title="MarketHelm API",
@@ -62,7 +62,7 @@ async def root():
 
 def test_check_reports_every_dashboard_version_drift(tmp_path: Path) -> None:
     _write_repo(tmp_path, setup_version="2.0.0", dashboard_version="1.0.0")
-    main_py = tmp_path / "dashboard" / "backend" / "main.py"
+    main_py = tmp_path / "markethelm" / "dashboard" / "main.py"
     main_py.write_text(
         main_py.read_text(encoding="utf-8").replace("1.2.3", "1.0.0"), encoding="utf-8"
     )
@@ -73,14 +73,14 @@ def test_check_reports_every_dashboard_version_drift(tmp_path: Path) -> None:
         "dashboard/frontend/package.json: version is '1.0.0', setup.cfg has '2.0.0'",
         "dashboard/frontend/package-lock.json root version: '1.0.0' != '2.0.0'",
         "dashboard/frontend/package-lock.json packages[\"\"] version: '1.0.0' != '2.0.0'",
-        "dashboard/backend/main.py FastAPI version: '1.0.0' != '2.0.0'",
-        "dashboard/backend/main.py root JSON version: '1.0.0' != '2.0.0'",
+        "markethelm/dashboard/main.py FastAPI version: '1.0.0' != '2.0.0'",
+        "markethelm/dashboard/main.py root JSON version: '1.0.0' != '2.0.0'",
     ]
 
 
 def test_cmd_sync_updates_all_dashboard_version_surfaces(tmp_path: Path) -> None:
     _write_repo(tmp_path, setup_version="3.4.5", dashboard_version="0.1.0")
-    main_py = tmp_path / "dashboard" / "backend" / "main.py"
+    main_py = tmp_path / "markethelm" / "dashboard" / "main.py"
     main_py.write_text(
         main_py.read_text(encoding="utf-8").replace("1.2.3", "0.1.0"), encoding="utf-8"
     )
@@ -102,7 +102,7 @@ def test_cmd_sync_updates_all_dashboard_version_surfaces(tmp_path: Path) -> None
 
 def test_sync_main_py_rejects_missing_root_json_marker(tmp_path: Path) -> None:
     _write_repo(tmp_path, setup_version="9.9.9")
-    main_py = tmp_path / "dashboard" / "backend" / "main.py"
+    main_py = tmp_path / "markethelm" / "dashboard" / "main.py"
     before_sync = main_py.read_text(encoding="utf-8").replace(
         '"service": "MarketHelm API",',
         '"service": "Other API",',

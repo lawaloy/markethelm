@@ -9,7 +9,7 @@ silently drop a remaining ``email`` channel after junk items.
 
 from unittest.mock import MagicMock, patch
 
-from src.alerts.alert_engine import AlertEngine
+from markethelm.alerts.alert_engine import AlertEngine
 
 
 def _price_alert(**overrides):
@@ -90,7 +90,7 @@ def test_evaluate_mixed_notifications_still_dispatches_email() -> None:
     )
 
     with patch(
-        "src.alerts.alert_engine.EmailNotifier.from_alert",
+        "markethelm.alerts.alert_engine.EmailNotifier.from_alert",
         return_value=email,
     ) as from_alert:
         events = engine.evaluate([{"symbol": "AAPL", "close": 150.0}])

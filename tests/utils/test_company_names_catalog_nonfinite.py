@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-import src.utils.company_names as company_names
+import markethelm.utils.company_names as company_names
 
 
 def setup_function():

@@ -3,9 +3,9 @@
 from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock, patch
 
-from src.alerts.alert_engine import AlertEngine, LogNotifier
-from src.alerts.notifiers.email_notifier import EmailNotifier
-from src.alerts.notifiers.webhook_notifier import WebhookNotifier
+from markethelm.alerts.alert_engine import AlertEngine, LogNotifier
+from markethelm.alerts.notifiers.email_notifier import EmailNotifier
+from markethelm.alerts.notifiers.webhook_notifier import WebhookNotifier
 
 
 class InMemoryCooldownStorage:
@@ -59,7 +59,7 @@ def test_evaluate_dispatches_webhook_notifier_for_triggered_alert():
     engine = AlertEngine([alert], storage=storage)
 
     with patch(
-        "src.alerts.alert_engine.WebhookNotifier.from_alert", return_value=webhook
+        "markethelm.alerts.alert_engine.WebhookNotifier.from_alert", return_value=webhook
     ) as from_alert:
         events = engine.evaluate([{"symbol": "AAPL", "close": 149.5}])
 
@@ -93,7 +93,7 @@ def test_evaluate_does_not_record_failed_delivery_so_retry_can_fire():
     }
     engine = AlertEngine([alert], storage=storage)
 
-    with patch("src.alerts.alert_engine.WebhookNotifier.from_alert", return_value=webhook):
+    with patch("markethelm.alerts.alert_engine.WebhookNotifier.from_alert", return_value=webhook):
         failed_events = engine.evaluate([{"symbol": "AAPL", "close": 149.5}])
         retried_events = engine.evaluate([{"symbol": "AAPL", "close": 149.5}])
 
@@ -112,7 +112,7 @@ def test_evaluate_does_not_count_log_success_when_webhook_fails():
     alert = _price_alert(notifications=["log", "webhook"], cooldown_minutes=60)
     engine = AlertEngine([alert], storage=storage)
 
-    with patch("src.alerts.alert_engine.WebhookNotifier.from_alert", return_value=webhook):
+    with patch("markethelm.alerts.alert_engine.WebhookNotifier.from_alert", return_value=webhook):
         failed_events = engine.evaluate([{"symbol": "AAPL", "close": 149.5}])
         retried_events = engine.evaluate([{"symbol": "AAPL", "close": 149.5}])
 
@@ -131,7 +131,7 @@ def test_evaluate_does_not_count_log_success_when_email_fails():
     alert = _price_alert(notifications=["log", "email"], cooldown_minutes=60)
     engine = AlertEngine([alert], storage=storage)
 
-    with patch("src.alerts.alert_engine.EmailNotifier.from_alert", return_value=email):
+    with patch("markethelm.alerts.alert_engine.EmailNotifier.from_alert", return_value=email):
         failed_events = engine.evaluate([{"symbol": "AAPL", "close": 149.5}])
         retried_events = engine.evaluate([{"symbol": "AAPL", "close": 149.5}])
 
@@ -155,8 +155,8 @@ def test_evaluate_falls_back_to_log_notifier_when_webhook_is_not_configured():
     }
     engine = AlertEngine([alert], storage=storage)
 
-    with patch("src.alerts.alert_engine.WebhookNotifier.from_alert", return_value=None):
-        with patch("src.alerts.alert_engine.LogNotifier") as log_notifier_cls:
+    with patch("markethelm.alerts.alert_engine.WebhookNotifier.from_alert", return_value=None):
+        with patch("markethelm.alerts.alert_engine.LogNotifier") as log_notifier_cls:
             log_notifier = log_notifier_cls.return_value
             events = engine.evaluate(
                 [
@@ -188,7 +188,7 @@ def test_evaluate_falls_back_to_log_notifier_for_unknown_notifier_name():
     }
     engine = AlertEngine([alert], storage=storage)
 
-    with patch("src.alerts.alert_engine.LogNotifier") as log_notifier_cls:
+    with patch("markethelm.alerts.alert_engine.LogNotifier") as log_notifier_cls:
         log_notifier = log_notifier_cls.return_value
         events = engine.evaluate([{"symbol": "AAPL", "close": 149.5}])
 
@@ -219,7 +219,7 @@ def test_evaluate_dispatches_email_notifier_for_triggered_alert():
     engine = AlertEngine([alert], storage=storage)
 
     with patch(
-        "src.alerts.alert_engine.EmailNotifier.from_alert", return_value=email
+        "markethelm.alerts.alert_engine.EmailNotifier.from_alert", return_value=email
     ) as from_alert:
         events = engine.evaluate([{"symbol": "AAPL", "close": 149.5}])
 
@@ -240,8 +240,8 @@ def test_evaluate_suppresses_duplicate_notifications_during_cooldown():
     second_check = datetime(2026, 5, 20, 12, 1, 0)
     third_check = datetime(2026, 5, 20, 12, 6, 0)
 
-    with patch("src.alerts.alert_engine.LogNotifier", return_value=notifier):
-        with patch("src.alerts.alert_engine.datetime") as mock_datetime:
+    with patch("markethelm.alerts.alert_engine.LogNotifier", return_value=notifier):
+        with patch("markethelm.alerts.alert_engine.datetime") as mock_datetime:
             mock_datetime.utcnow.side_effect = [
                 first_check,
                 second_check,
@@ -265,7 +265,7 @@ def test_evaluate_respects_cooldown_for_timezone_aware_last_triggered():
     storage.get_last_triggered.return_value = datetime.now(timezone.utc) - timedelta(minutes=1)
     engine = AlertEngine([_price_alert()], storage=storage)
 
-    with patch("src.alerts.alert_engine.LogNotifier") as log_notifier_cls:
+    with patch("markethelm.alerts.alert_engine.LogNotifier") as log_notifier_cls:
         events = engine.evaluate([{"symbol": "AAPL", "close": 149.5}])
 
     assert events == []
@@ -291,7 +291,7 @@ def test_evaluate_fires_again_after_aware_cooldown_expires():
     notifier = MagicMock()
     engine = AlertEngine([_price_alert()], storage=storage)
 
-    with patch("src.alerts.alert_engine.LogNotifier", return_value=notifier):
+    with patch("markethelm.alerts.alert_engine.LogNotifier", return_value=notifier):
         events = engine.evaluate([{"symbol": "AAPL", "close": 149.5}])
 
     assert len(events) == 1
@@ -309,7 +309,7 @@ def test_from_config_returns_none_for_corrupt_json(tmp_path):
     path = tmp_path / "alerts.json"
     path.write_text("{not-json", encoding="utf-8")
 
-    with patch("src.alerts.alert_engine.resolve_alerts_config_path", return_value=path):
+    with patch("markethelm.alerts.alert_engine.resolve_alerts_config_path", return_value=path):
         assert AlertEngine.from_config(path) is None
 
 
@@ -378,7 +378,7 @@ def test_deliver_event_does_not_count_log_success_when_user_channels_fail():
     ]
 
     with patch.object(engine, "_build_notifiers", return_value=notifiers):
-        with patch("src.alerts.alert_engine.record_notifier_delivery"):
+        with patch("markethelm.alerts.alert_engine.record_notifier_delivery"):
             delivered = engine.deliver_event(alert, event)
 
     assert delivered is False
@@ -398,7 +398,7 @@ def test_deliver_event_still_succeeds_when_one_user_channel_sends():
     ]
 
     with patch.object(engine, "_build_notifiers", return_value=notifiers):
-        with patch("src.alerts.alert_engine.record_notifier_delivery"):
+        with patch("markethelm.alerts.alert_engine.record_notifier_delivery"):
             delivered = engine.deliver_event(alert, event)
 
     assert delivered is True
@@ -413,7 +413,7 @@ def test_deliver_event_log_only_still_counts_as_delivered():
     engine = AlertEngine([alert], storage=storage)
 
     with patch.object(engine, "_build_notifiers", return_value=[LogNotifier()]):
-        with patch("src.alerts.alert_engine.record_notifier_delivery"):
+        with patch("markethelm.alerts.alert_engine.record_notifier_delivery"):
             delivered = engine.deliver_event(alert, event)
 
     assert delivered is True
@@ -429,7 +429,7 @@ def test_deliver_event_does_not_count_log_success_when_email_raises():
     notifiers = [LogNotifier(), _RaisingEmailNotifier()]
 
     with patch.object(engine, "_build_notifiers", return_value=notifiers):
-        with patch("src.alerts.alert_engine.record_notifier_delivery"):
+        with patch("markethelm.alerts.alert_engine.record_notifier_delivery"):
             delivered = engine.deliver_event(alert, event)
 
     assert delivered is False
@@ -445,7 +445,7 @@ def test_deliver_event_email_only_failure_does_not_count_log():
     notifiers = [LogNotifier(), _FailingEmailNotifier()]
 
     with patch.object(engine, "_build_notifiers", return_value=notifiers):
-        with patch("src.alerts.alert_engine.record_notifier_delivery"):
+        with patch("markethelm.alerts.alert_engine.record_notifier_delivery"):
             delivered = engine.deliver_event(alert, event)
 
     assert delivered is False
@@ -461,7 +461,7 @@ def test_deliver_event_webhook_only_failure_does_not_count_log():
     notifiers = [LogNotifier(), _FailingWebhookNotifier()]
 
     with patch.object(engine, "_build_notifiers", return_value=notifiers):
-        with patch("src.alerts.alert_engine.record_notifier_delivery"):
+        with patch("markethelm.alerts.alert_engine.record_notifier_delivery"):
             delivered = engine.deliver_event(alert, event)
 
     assert delivered is False
@@ -478,7 +478,7 @@ def test_deliver_event_records_notifier_exception_without_marking_delivered():
     engine = AlertEngine([alert], storage=storage)
 
     with patch.object(engine, "_build_notifiers", return_value=[notifier]):
-        with patch("src.alerts.alert_engine.record_notifier_delivery") as record_delivery:
+        with patch("markethelm.alerts.alert_engine.record_notifier_delivery") as record_delivery:
             delivered = engine.deliver_event(alert, event)
 
     assert delivered is False
@@ -501,7 +501,7 @@ def test_deliver_event_continues_after_exception_and_records_success():
     engine = AlertEngine([alert], storage=storage)
 
     with patch.object(engine, "_build_notifiers", return_value=[failing, succeeding]):
-        with patch("src.alerts.alert_engine.record_notifier_delivery") as record_delivery:
+        with patch("markethelm.alerts.alert_engine.record_notifier_delivery") as record_delivery:
             delivered = engine.deliver_event(alert, event)
 
     assert delivered is True
@@ -530,7 +530,7 @@ def test_evaluate_continues_when_cooldown_minutes_is_non_numeric():
     engine = AlertEngine([bad, good], storage=storage)
     notifier = MagicMock()
 
-    with patch("src.alerts.alert_engine.LogNotifier", return_value=notifier):
+    with patch("markethelm.alerts.alert_engine.LogNotifier", return_value=notifier):
         events = engine.evaluate(
             [
                 {"symbol": "AAPL", "close": 149.5},
@@ -558,7 +558,7 @@ def test_evaluate_matches_padded_watch_symbol_to_saved_quote():
     engine = AlertEngine([alert], storage=storage)
     notifier = MagicMock()
 
-    with patch("src.alerts.alert_engine.LogNotifier", return_value=notifier):
+    with patch("markethelm.alerts.alert_engine.LogNotifier", return_value=notifier):
         events = engine.evaluate([{"symbol": "AAPL", "close": 149.5}])
 
     assert len(events) == 1
@@ -600,7 +600,7 @@ def test_evaluate_skips_unsupported_condition_type_and_continues():
     good = _price_alert()
     engine = AlertEngine([bad, good], storage=storage)
 
-    with patch("src.alerts.alert_engine.LogNotifier") as log_notifier_cls:
+    with patch("markethelm.alerts.alert_engine.LogNotifier") as log_notifier_cls:
         events = engine.evaluate([{"symbol": "AAPL", "close": 149.5}])
 
     assert len(events) == 1

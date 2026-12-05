@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from src.alerts.alert_paths import (
+from markethelm.alerts.alert_paths import (
     dedupe_alerts_config,
     get_enabled_watch_symbols,
     polish_alerts_config,
@@ -49,7 +49,7 @@ def test_get_enabled_watch_symbols_ignores_non_list_alerts(tmp_path: Path, monke
     cfg = tmp_path / "alerts.json"
     cfg.write_text('{"defaults": {}, "alerts": 1}', encoding="utf-8")
     monkeypatch.setattr(
-        "src.alerts.alert_paths.resolve_alerts_config_path",
+        "markethelm.alerts.alert_paths.resolve_alerts_config_path",
         lambda explicit=None: cfg,
     )
 

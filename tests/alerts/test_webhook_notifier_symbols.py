@@ -1,6 +1,6 @@
 """Webhook alert text must tolerate dirty symbol lists without TypeError."""
 
-from src.alerts.notifiers.webhook_notifier import WebhookNotifier
+from markethelm.alerts.notifiers.webhook_notifier import WebhookNotifier
 
 
 def test_alert_text_skips_none_and_blank_symbols() -> None:

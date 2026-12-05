@@ -3,9 +3,9 @@
 from datetime import date
 from pathlib import Path
 
-from dashboard.backend.services.data_loader import _default_data_dir
-from src.storage.data_storage import DataStorage
-from src.storage.projections_store import load_daily_summary, load_projections
+from markethelm.dashboard.services.data_loader import _default_data_dir
+from markethelm.storage.data_storage import DataStorage
+from markethelm.storage.projections_store import load_daily_summary, load_projections
 
 
 def test_datastorage_uses_data_dir_env_when_unspecified(monkeypatch, tmp_path):

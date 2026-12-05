@@ -8,15 +8,15 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from src.storage.account_tokens import (
+from markethelm.storage.account_tokens import (
     RESET_PASSWORD,
     VERIFY_EMAIL,
     _digest,
     consume_token,
     issue_token,
 )
-from src.storage.database import get_connection, init_database
-from src.storage.users import create_user
+from markethelm.storage.database import get_connection, init_database
+from markethelm.storage.users import create_user
 
 
 @pytest.fixture

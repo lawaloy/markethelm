@@ -7,15 +7,15 @@ from decimal import Decimal
 
 import pytest
 
-from src.storage.database import get_connection, init_database
-from src.storage.paper_trading import (
+from markethelm.storage.database import get_connection, init_database
+from markethelm.storage.paper_trading import (
     DuplicateProposal,
     PaperAccountNotFound,
     list_paper_risk_decisions,
     record_paper_risk_decision,
 )
-from src.storage.users import create_user
-from src.trading.risk import TradeProposal
+from markethelm.storage.users import create_user
+from markethelm.trading.risk import TradeProposal
 
 NOW = datetime(2026, 11, 20, 15, 0, tzinfo=timezone.utc)
 

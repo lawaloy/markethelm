@@ -1,6 +1,6 @@
 """Demo AI summary must soft-fail dirty top-mover shapes."""
 
-from src.analysis.ai_summarizer import AISummarizer
+from markethelm.analysis.ai_summarizer import AISummarizer
 
 
 def test_demo_summary_skips_non_dict_and_blank_symbol_movers() -> None:

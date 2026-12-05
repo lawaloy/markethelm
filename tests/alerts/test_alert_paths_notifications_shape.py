@@ -4,8 +4,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from src.alerts.alert_engine import AlertEngine
-from src.alerts.alert_paths import apply_alert_defaults
+from markethelm.alerts.alert_engine import AlertEngine
+from markethelm.alerts.alert_paths import apply_alert_defaults
 
 
 @pytest.mark.parametrize(

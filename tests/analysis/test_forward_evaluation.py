@@ -6,12 +6,12 @@ from datetime import timedelta
 
 import pytest
 
-from src.analysis.forecast_models import ForecastModel, builtin_models
-from src.analysis.forward_evaluation import forward_report
-from src.analysis.market_calendar import get_market_calendar
-from src.analysis.projector import StockProjector
-from src.storage.forecast_ledger import record_forecast_run
-from src.storage.projections_store import upsert_projections
+from markethelm.analysis.forecast_models import ForecastModel, builtin_models
+from markethelm.analysis.forward_evaluation import forward_report
+from markethelm.analysis.market_calendar import get_market_calendar
+from markethelm.analysis.projector import StockProjector
+from markethelm.storage.forecast_ledger import record_forecast_run
+from markethelm.storage.projections_store import upsert_projections
 from tests.helpers.forecasts import LATER, NOW, outcome, projection, record, stock
 
 

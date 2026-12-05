@@ -2,8 +2,8 @@
 
 import pytest
 
-from src.storage.database import init_database
-from src.storage.users import (
+from markethelm.storage.database import init_database
+from markethelm.storage.users import (
     MAX_EMAIL_LENGTH,
     UserError,
     authenticate_user,

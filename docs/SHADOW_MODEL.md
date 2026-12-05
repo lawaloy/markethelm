@@ -32,7 +32,7 @@ customer-facing integration that exposes them.
 ## Frozen artifact and historical diagnostic
 
 The packaged artifact is
-[`ridge_return_v1.json`](../src/analysis/models/ridge_return_v1.json).
+[`ridge_return_v1.json`](../markethelm/analysis/models/ridge_return_v1.json).
 It preserves coefficients, recipe, calendar/horizon, incumbent feature version,
 freeze time, training sample hash, source snapshot hash and trainer fingerprint.
 The ledger also freezes the prediction implementation. Changing any of these

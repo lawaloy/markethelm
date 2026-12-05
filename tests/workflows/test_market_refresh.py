@@ -9,11 +9,11 @@ from unittest.mock import Mock
 import pytest
 from fastapi.testclient import TestClient
 
-import src.storage.market_refresh as store
-import src.workflows.market_refresh as worker
-from dashboard.backend.main import app
-from src.core.market_refresh import MarketRefreshSettings, market_refresh_enabled
-from src.storage.database import init_database
+import markethelm.storage.market_refresh as store
+import markethelm.workflows.market_refresh as worker
+from markethelm.core.market_refresh import MarketRefreshSettings, market_refresh_enabled
+from markethelm.dashboard.main import app
+from markethelm.storage.database import init_database
 
 NOW = datetime(2026, 7, 6, 21, tzinfo=timezone.utc)
 SETTINGS = MarketRefreshSettings(min_symbols=1, timeout_seconds=2, retry_seconds=5)
@@ -96,8 +96,8 @@ def test_process_exit_and_watchdog_timeout_have_distinct_results(monkeypatch):
 def test_orphan_watchdog_really_stops_a_hung_collector(tmp_path):
     program = """
 import time
-import src.workflows.market_refresh as worker
-from src.core.market_refresh import MarketRefreshSettings
+import markethelm.workflows.market_refresh as worker
+from markethelm.core.market_refresh import MarketRefreshSettings
 class HungWorkflow:
     def __init__(self, **kwargs):
         pass
@@ -211,7 +211,7 @@ def test_cli_probe_reports_freshness_and_redacts_unavailable_database(db, monkey
 
 def test_packaged_cli_health_probe_runs_without_a_provider_call(db):
     result = subprocess.run(
-        [sys.executable, "-m", "src.cli.commands", "collect-market-data", "--check"],
+        [sys.executable, "-m", "markethelm.cli.commands", "collect-market-data", "--check"],
         capture_output=True,
         text=True,
         encoding="utf-8",

@@ -9,13 +9,13 @@ from __future__ import annotations
 
 import pytest
 
-from src.storage.alert_jobs import (
+from markethelm.storage.alert_jobs import (
     JOB_DELIVER,
     STATUS_PROCESSING,
     claim_jobs,
     enqueue_job,
 )
-from src.storage.database import get_connection, init_database
+from markethelm.storage.database import get_connection, init_database
 
 
 @pytest.fixture

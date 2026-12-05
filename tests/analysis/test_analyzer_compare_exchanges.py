@@ -3,7 +3,7 @@
 import json
 import math
 
-from src.analysis.analyzer import StockAnalyzer
+from markethelm.analysis.analyzer import StockAnalyzer
 
 
 def test_compare_exchanges_missing_columns_returns_zeroed_stats():

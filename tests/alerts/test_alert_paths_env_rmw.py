@@ -7,7 +7,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from src.alerts.alert_paths import update_user_env_vars
+from markethelm.alerts.alert_paths import update_user_env_vars
 
 
 def test_concurrent_update_user_env_vars_preserves_all_keys(tmp_path: Path, monkeypatch) -> None:
@@ -16,7 +16,7 @@ def test_concurrent_update_user_env_vars_preserves_all_keys(tmp_path: Path, monk
     env_file = user_dir / ".env"
     user_dir.mkdir()
     env_file.write_text("SHARED_KEEP=1\n", encoding="utf-8")
-    monkeypatch.setattr("src.alerts.alert_paths.user_config_dir", lambda: user_dir)
+    monkeypatch.setattr("markethelm.alerts.alert_paths.user_config_dir", lambda: user_dir)
 
     barrier = threading.Barrier(2)
     n = 40
@@ -49,7 +49,7 @@ def test_update_user_env_vars_atomic_replace_leaves_no_tmp(tmp_path: Path, monke
     env_file = user_dir / ".env"
     user_dir.mkdir()
     env_file.write_text("ALERT_EMAIL_TO=old@example.com\n", encoding="utf-8")
-    monkeypatch.setattr("src.alerts.alert_paths.user_config_dir", lambda: user_dir)
+    monkeypatch.setattr("markethelm.alerts.alert_paths.user_config_dir", lambda: user_dir)
 
     update_user_env_vars({"ALERT_EMAIL_TO": "new@example.com"})
 
@@ -61,7 +61,7 @@ def test_update_user_env_vars_atomic_replace_leaves_no_tmp(tmp_path: Path, monke
 def test_update_user_env_vars_retries_transient_replace_lock(tmp_path: Path, monkeypatch) -> None:
     user_dir = tmp_path / ".markethelm"
     user_dir.mkdir()
-    monkeypatch.setattr("src.alerts.alert_paths.user_config_dir", lambda: user_dir)
+    monkeypatch.setattr("markethelm.alerts.alert_paths.user_config_dir", lambda: user_dir)
     real_replace = os.replace
     attempts = 0
 
@@ -72,7 +72,7 @@ def test_update_user_env_vars_retries_transient_replace_lock(tmp_path: Path, mon
             raise PermissionError("temporarily locked")
         real_replace(source, target)
 
-    monkeypatch.setattr("src.alerts.alert_paths.os.replace", transiently_locked)
+    monkeypatch.setattr("markethelm.alerts.alert_paths.os.replace", transiently_locked)
 
     update_user_env_vars({"ALERT_EMAIL_TO": "new@example.com"})
 

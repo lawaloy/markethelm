@@ -414,7 +414,7 @@ The tracker and dashboard **read and write** durable market data (`market_bars.s
 
 If you omit persistence, containers that restart **lose** history unless you restore backups or re-fetch.
 
-**Backend (dashboard):** `dashboard/backend` resolves data via `DATA_DIR` (see `dashboard/backend/services/data_loader.py`). If unset, it uses the repo’s `data/` folder relative to the project root.
+**Backend (dashboard):** `markethelm/dashboard` resolves data via `DATA_DIR` (see `markethelm/dashboard/services/data_loader.py`). If unset, it uses the repo’s `data/` folder relative to the project root.
 
 **Example (Linux):**
 
@@ -607,8 +607,8 @@ Or use **Send test** in Helmtower (`/alerts`). The test uses the same provider a
 <details>
 <summary><b>Typical deployment layout</b></summary>
 
-1. **Backend**: Run `markethelm-web` or `uvicorn dashboard.backend.main:app` with `DATA_DIR` and `FINNHUB_API_KEY` set.
-2. **Frontend**: Build `dashboard/frontend` (`npm run build`). The output goes to `dashboard/backend/static/`, which FastAPI serves with the API.
+1. **Backend**: Run `markethelm-web` or `uvicorn markethelm.dashboard.main:app` with `DATA_DIR` and `FINNHUB_API_KEY` set.
+2. **Frontend**: Build `dashboard/frontend` (`npm run build`). The output goes to `markethelm/dashboard/static/`, which FastAPI serves with the API.
 3. **Scheduler**: Run the daily tracker on a schedule (cron, GitHub Actions, or the platform’s scheduler) **or** use the dashboard “Fetch New” flow if you only trigger manually.
 
 **CORS:** set `CORS_ORIGINS` to your frontend origin so the browser can call the API.

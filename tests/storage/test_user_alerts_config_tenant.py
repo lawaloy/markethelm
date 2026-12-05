@@ -13,13 +13,13 @@ from urllib.parse import urlparse
 
 import pytest
 
-from src.storage.alert_watches import get_watch, list_watches_for_symbol
-from src.storage.database import init_database
-from src.storage.user_alerts import (
+from markethelm.storage.alert_watches import get_watch, list_watches_for_symbol
+from markethelm.storage.database import init_database
+from markethelm.storage.user_alerts import (
     load_user_alerts_config,
     save_user_alerts_config,
 )
-from src.storage.users import create_user
+from markethelm.storage.users import create_user
 
 WEBHOOK_A = "https://hooks.example/a"
 WEBHOOK_B = "https://hooks.example/b"

@@ -5,10 +5,10 @@ from unittest.mock import patch
 import pytest
 from fastapi.testclient import TestClient
 
-from dashboard.backend.main import app
-from src.alerts.alert_worker import run_db_worker_cycle
-from src.storage.database import init_database
-from src.storage.health import latest_worker_heartbeat, record_worker_heartbeat
+from markethelm.alerts.alert_worker import run_db_worker_cycle
+from markethelm.dashboard.main import app
+from markethelm.storage.database import init_database
+from markethelm.storage.health import latest_worker_heartbeat, record_worker_heartbeat
 
 
 @pytest.fixture
@@ -21,11 +21,11 @@ def db(tmp_path, monkeypatch):
 def test_run_db_worker_cycle_records_error_heartbeat_and_probe_503s(db) -> None:
     record_worker_heartbeat("w1", "healthy", {"enqueued": 1})
     with patch(
-        "src.alerts.alert_orchestrator.run_orchestrator_tick",
+        "markethelm.alerts.alert_orchestrator.run_orchestrator_tick",
         side_effect=RuntimeError("snapshot failed"),
     ) as mock_tick:
         with patch(
-            "src.alerts.job_processor.process_job_queue",
+            "markethelm.alerts.job_processor.process_job_queue",
             return_value={"evaluated": 99, "delivered": 99, "failed": 0},
         ) as mock_queue:
             with pytest.raises(RuntimeError, match="snapshot failed"):

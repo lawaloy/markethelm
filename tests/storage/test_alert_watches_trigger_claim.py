@@ -4,13 +4,13 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from src.storage.alert_watches import (
+from markethelm.storage.alert_watches import (
     get_last_triggered,
     restore_trigger_claim,
     try_claim_trigger,
 )
-from src.storage.database import get_connection, init_database
-from src.storage.users import create_user
+from markethelm.storage.database import get_connection, init_database
+from markethelm.storage.users import create_user
 
 
 @pytest.fixture

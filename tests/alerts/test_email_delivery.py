@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 
 import requests
 
-from src.alerts.notifiers.email_delivery import (
+from markethelm.alerts.notifiers.email_delivery import (
     MailgunEmailBackend,
     build_mailgun_backend,
     build_sendgrid_backend,
@@ -12,10 +12,10 @@ from src.alerts.notifiers.email_delivery import (
     email_delivery_configured,
     resolve_email_provider,
 )
-from src.alerts.notifiers.email_notifier import EmailNotifier
+from markethelm.alerts.notifiers.email_notifier import EmailNotifier
 
 
-@patch("src.alerts.notifiers.email_delivery.requests.post")
+@patch("markethelm.alerts.notifiers.email_delivery.requests.post")
 @patch.dict(
     "os.environ",
     {
@@ -49,7 +49,7 @@ def test_sendgrid_delivery_success(mock_post: MagicMock) -> None:
     assert call_kwargs["json"]["personalizations"][0]["to"] == [{"email": "user@example.com"}]
 
 
-@patch("src.alerts.notifiers.email_delivery.requests.post")
+@patch("markethelm.alerts.notifiers.email_delivery.requests.post")
 @patch.dict(
     "os.environ",
     {
@@ -69,7 +69,7 @@ def test_sendgrid_delivery_failure(mock_post: MagicMock) -> None:
     mock_post.assert_called_once()
 
 
-@patch("src.alerts.notifiers.email_delivery.requests.post")
+@patch("markethelm.alerts.notifiers.email_delivery.requests.post")
 @patch.dict(
     "os.environ",
     {
@@ -87,12 +87,12 @@ def test_sendgrid_retries_transient_failure(mock_post: MagicMock) -> None:
     ]
     notifier = EmailNotifier.from_alert({"id": "a1", "notifications": ["email"]})
     assert notifier is not None
-    with patch("src.alerts.notifiers.delivery_retry.time.sleep"):
+    with patch("markethelm.alerts.notifiers.delivery_retry.time.sleep"):
         assert notifier.send({"alert_id": "a1", "alert_name": "Test", "symbols": []}) is True
     assert mock_post.call_count == 2
 
 
-@patch("src.alerts.notifiers.email_delivery.requests.post")
+@patch("markethelm.alerts.notifiers.email_delivery.requests.post")
 @patch.dict(
     "os.environ",
     {
@@ -118,7 +118,7 @@ def test_mailgun_delivery_success(mock_post: MagicMock) -> None:
     assert mock_post.call_args.kwargs["data"]["from"] == "alerts@markethelm.example"
 
 
-@patch("src.alerts.notifiers.email_delivery.requests.post")
+@patch("markethelm.alerts.notifiers.email_delivery.requests.post")
 @patch.dict(
     "os.environ",
     {
@@ -139,7 +139,7 @@ def test_mailgun_delivery_failure(mock_post: MagicMock) -> None:
     mock_post.assert_called_once()
 
 
-@patch("src.alerts.notifiers.email_delivery.requests.post")
+@patch("markethelm.alerts.notifiers.email_delivery.requests.post")
 @patch.dict(
     "os.environ",
     {
@@ -158,12 +158,12 @@ def test_mailgun_retries_transient_failure(mock_post: MagicMock) -> None:
     ]
     notifier = EmailNotifier.from_alert({"id": "a1", "notifications": ["email"]})
     assert notifier is not None
-    with patch("src.alerts.notifiers.delivery_retry.time.sleep"):
+    with patch("markethelm.alerts.notifiers.delivery_retry.time.sleep"):
         assert notifier.send({"alert_id": "a1", "alert_name": "Test", "symbols": []}) is True
     assert mock_post.call_count == 2
 
 
-@patch("src.alerts.notifiers.email_delivery.requests.post")
+@patch("markethelm.alerts.notifiers.email_delivery.requests.post")
 @patch.dict(
     "os.environ",
     {
@@ -179,7 +179,7 @@ def test_mailgun_request_exception_is_retriable(mock_post: MagicMock) -> None:
     mock_post.side_effect = requests.RequestException("connection reset")
     notifier = EmailNotifier.from_alert({"id": "a1", "notifications": ["email"]})
     assert notifier is not None
-    with patch("src.alerts.notifiers.delivery_retry.time.sleep"):
+    with patch("markethelm.alerts.notifiers.delivery_retry.time.sleep"):
         assert notifier.send({"alert_id": "a1", "alert_name": "Test", "symbols": []}) is False
     assert mock_post.call_count == 3
 
@@ -369,7 +369,7 @@ def test_smtp_backend_ssl_on_465() -> None:
     assert backend._use_tls is False
 
 
-@patch("src.alerts.notifiers.email_delivery.requests.post")
+@patch("markethelm.alerts.notifiers.email_delivery.requests.post")
 @patch.dict(
     "os.environ",
     {
@@ -384,6 +384,6 @@ def test_sendgrid_request_exception_is_retriable(mock_post: MagicMock) -> None:
     mock_post.side_effect = requests.RequestException("connection reset")
     notifier = EmailNotifier.from_alert({"id": "a1", "notifications": ["email"]})
     assert notifier is not None
-    with patch("src.alerts.notifiers.delivery_retry.time.sleep"):
+    with patch("markethelm.alerts.notifiers.delivery_retry.time.sleep"):
         assert notifier.send({"alert_id": "a1", "alert_name": "Test", "symbols": []}) is False
     assert mock_post.call_count == 3

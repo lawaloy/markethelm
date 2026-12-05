@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 
 import pandas as pd
 
-from src.alerts.market_snapshot import load_market_snapshot
+from markethelm.alerts.market_snapshot import load_market_snapshot
 
 
 def test_load_market_snapshot_reads_saved_prices():
@@ -18,8 +18,8 @@ def test_load_market_snapshot_reads_saved_prices():
     )
 
     with (
-        patch("src.alerts.market_snapshot._load_env"),
-        patch("dashboard.backend.services.data_loader.get_data_loader", return_value=loader),
+        patch("markethelm.alerts.market_snapshot._load_env"),
+        patch("markethelm.dashboard.services.data_loader.get_data_loader", return_value=loader),
     ):
         last_date, prices, stocks = load_market_snapshot(fetch_missing_quotes=False)
 
@@ -37,10 +37,10 @@ def test_load_market_snapshot_backfills_watch_quotes_when_saved_data_missing():
     loader.load_daily_data.side_effect = ValueError("No daily data files found")
 
     with (
-        patch("src.alerts.market_snapshot._load_env"),
-        patch("dashboard.backend.services.data_loader.get_data_loader", return_value=loader),
+        patch("markethelm.alerts.market_snapshot._load_env"),
+        patch("markethelm.dashboard.services.data_loader.get_data_loader", return_value=loader),
         patch(
-            "src.alerts.market_snapshot._fetch_missing_watch_quotes",
+            "markethelm.alerts.market_snapshot._fetch_missing_watch_quotes",
             return_value=[{"symbol": "NVDA", "price": "900.50"}],
         ) as fetch_missing,
     ):
@@ -55,13 +55,13 @@ def test_load_market_snapshot_backfills_watch_quotes_when_saved_data_missing():
 def test_load_market_snapshot_soft_fails_loader_oserror():
     """Unreadable storage must not crash alert checks; fall back to live quotes."""
     with (
-        patch("src.alerts.market_snapshot._load_env"),
+        patch("markethelm.alerts.market_snapshot._load_env"),
         patch(
-            "dashboard.backend.services.data_loader.get_data_loader",
+            "markethelm.dashboard.services.data_loader.get_data_loader",
             side_effect=OSError("permission denied"),
         ),
         patch(
-            "src.alerts.market_snapshot._fetch_missing_watch_quotes",
+            "markethelm.alerts.market_snapshot._fetch_missing_watch_quotes",
             return_value=[{"symbol": "AAPL", "close": 190.0}],
         ) as fetch_missing,
     ):
@@ -78,10 +78,10 @@ def test_load_market_snapshot_soft_fails_latest_date_runtime_error():
     loader.get_latest_date.side_effect = RuntimeError("catalog corrupt")
 
     with (
-        patch("src.alerts.market_snapshot._load_env"),
-        patch("dashboard.backend.services.data_loader.get_data_loader", return_value=loader),
+        patch("markethelm.alerts.market_snapshot._load_env"),
+        patch("markethelm.dashboard.services.data_loader.get_data_loader", return_value=loader),
         patch(
-            "src.alerts.market_snapshot._fetch_missing_watch_quotes",
+            "markethelm.alerts.market_snapshot._fetch_missing_watch_quotes",
             return_value=[],
         ) as fetch_missing,
     ):
@@ -100,10 +100,10 @@ def test_load_market_snapshot_skips_non_finite_prices_in_map():
     loader.load_daily_data.return_value = pd.DataFrame([{"symbol": "AAPL", "close": 180.0}])
 
     with (
-        patch("src.alerts.market_snapshot._load_env"),
-        patch("dashboard.backend.services.data_loader.get_data_loader", return_value=loader),
+        patch("markethelm.alerts.market_snapshot._load_env"),
+        patch("markethelm.dashboard.services.data_loader.get_data_loader", return_value=loader),
         patch(
-            "src.alerts.market_snapshot._fetch_missing_watch_quotes",
+            "markethelm.alerts.market_snapshot._fetch_missing_watch_quotes",
             return_value=[
                 {"symbol": "AAPL", "close": 180.0},
                 # Real tickers: NAN/INF are invalid ticker sentinels.
@@ -126,10 +126,10 @@ def test_load_market_snapshot_normalizes_padded_watch_symbols():
     loader.load_daily_data.return_value = pd.DataFrame([{"symbol": "AAPL", "close": 180.0}])
 
     with (
-        patch("src.alerts.market_snapshot._load_env"),
-        patch("dashboard.backend.services.data_loader.get_data_loader", return_value=loader),
+        patch("markethelm.alerts.market_snapshot._load_env"),
+        patch("markethelm.dashboard.services.data_loader.get_data_loader", return_value=loader),
         patch(
-            "src.alerts.market_snapshot._fetch_missing_watch_quotes",
+            "markethelm.alerts.market_snapshot._fetch_missing_watch_quotes",
             side_effect=lambda stocks, symbols: stocks,
         ) as fetch_missing,
     ):
@@ -159,10 +159,10 @@ def test_load_market_snapshot_skips_blank_symbols_and_non_numeric_closes():
     ]
 
     with (
-        patch("src.alerts.market_snapshot._load_env"),
-        patch("dashboard.backend.services.data_loader.get_data_loader", return_value=loader),
+        patch("markethelm.alerts.market_snapshot._load_env"),
+        patch("markethelm.dashboard.services.data_loader.get_data_loader", return_value=loader),
         patch(
-            "src.alerts.market_snapshot._fetch_missing_watch_quotes",
+            "markethelm.alerts.market_snapshot._fetch_missing_watch_quotes",
             return_value=mixed_rows,
         ) as fetch_missing,
     ):

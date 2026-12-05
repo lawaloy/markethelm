@@ -40,7 +40,7 @@ def process_env(tmp_path):
 
 def run_cli(process_env, *arguments):
     result = subprocess.run(
-        [sys.executable, "-X", "utf8", "-m", "src.cli.commands", *arguments],
+        [sys.executable, "-X", "utf8", "-m", "markethelm.cli.commands", *arguments],
         cwd=REPO_ROOT,
         env=process_env,
         capture_output=True,
@@ -66,7 +66,7 @@ def test_real_worker_cli_logs_once_to_stderr_and_file(process_env):
     assert result.stderr.count(message) == 1
     line = next(line for line in result.stderr.splitlines() if message in line)
     assert LOG_LINE.match(line)
-    assert "[INFO] src.alerts.alert_worker:" in line
+    assert "[INFO] markethelm.alerts.alert_worker:" in line
     assert general_log(process_env).count(message) == 1
     errors = list(Path(process_env["MARKETHELM_LOG_DIR"]).glob("markethelm_errors_*.log"))
     assert len(errors) == 1
@@ -111,7 +111,7 @@ def test_real_uvicorn_request_and_server_logs_share_configuration(
         "utf8",
         "-m",
         "uvicorn",
-        "dashboard.backend.main:app",
+        "markethelm.dashboard.main:app",
         "--host",
         "127.0.0.1",
         "--port",
@@ -164,7 +164,7 @@ def test_real_uvicorn_request_and_server_logs_share_configuration(
     assert console.count(f"request_id={request_id}") == 1
     assert general_log(process_env).count(f"request_id={request_id}") == 1
     for line in console.splitlines():
-        if "uvicorn.error:" in line or "dashboard.backend.observability:" in line:
+        if "uvicorn.error:" in line or "markethelm.dashboard.observability:" in line:
             assert LOG_LINE.match(line), line
     assert "[INFO] uvicorn.error: Started server process" in console
     access_message = 'GET /health?probe=logging-process HTTP/1.1" 200'

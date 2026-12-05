@@ -5,7 +5,7 @@ scripts, and a shared browser logger for the React application. Both use UTC
 timestamps, severity, the source module or component, and a descriptive message:
 
 ```text
-2026-10-22T12:00:00Z [WARNING] src.alerts.price_history: Provider candle history unavailable for AAPL
+2026-10-22T12:00:00Z [WARNING] markethelm.alerts.price_history: Provider candle history unavailable for AAPL
 ```
 
 ## Python
@@ -13,7 +13,7 @@ timestamps, severity, the source module or component, and a descriptive message:
 Request a logger at module scope. This does not create files or install handlers:
 
 ```python
-from src.core.logger import get_logger
+from markethelm.core.logger import get_logger
 
 logger = get_logger(__name__)
 

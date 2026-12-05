@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 import pytest
 
-from src.storage.data_storage import DataStorage
+from markethelm.storage.data_storage import DataStorage
 
 
 def test_init_mkdir_oserror_raises(tmp_path):

@@ -41,7 +41,7 @@ These must stay aligned for new contributors and CI:
 
 - `dashboard/frontend/package.json` (`version`)
 - `dashboard/frontend/package-lock.json` (root + `packages[""]` `version`)
-- `dashboard/backend/main.py` (FastAPI `version=` and the root JSON `"version"` next to `"MarketHelm API"`)
+- `markethelm/dashboard/main.py` (FastAPI `version=` and the root JSON `"version"` next to `"MarketHelm API"`)
 
 **After you change `setup.cfg` version**, run:
 
@@ -99,7 +99,7 @@ MARKETHELM_POSTGRES_TEST_URL=postgresql://user:password@localhost:5432/markethel
   python -m pytest tests/integration/test_postgresql_storage.py -v
 
 # Run with coverage
-python -m pytest tests/ --ignore=tests/integration/test_postgresql_storage.py --cov=src --cov-report=html
+python -m pytest tests/ --ignore=tests/integration/test_postgresql_storage.py --cov=markethelm --cov-report=html
 
 # Run specific test file
 python -m pytest tests/core/test_config.py -v
@@ -228,7 +228,7 @@ Also include when relevant:
 <summary><b>Code Structure</b></summary>
 
 ```text
-src/
+markethelm/
 ├── core/          # Core utilities (config, logging)
 ├── services/      # External data services (API, fetchers)
 ├── analysis/      # Data analysis & AI
@@ -284,7 +284,7 @@ from .api_client import FinnhubClient
 
 ### Logging
 
-Use `get_logger(__name__)` from `src.core.logger` in Python and `getLogger(scope)`
+Use `get_logger(__name__)` from `markethelm.core.logger` in Python and `getLogger(scope)`
 from `dashboard/frontend/src/utils/logger.ts` in the frontend. Configure Python
 logging only at process startup. See [Logging](docs/LOGGING.md) for levels,
 environment settings, examples, and command-output conventions.

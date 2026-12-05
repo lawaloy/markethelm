@@ -2,8 +2,8 @@
 
 from unittest.mock import MagicMock, patch
 
-from src.alerts.notifiers.email_delivery import _resolve_recipients
-from src.alerts.notifiers.email_notifier import EmailNotifier
+from markethelm.alerts.notifiers.email_delivery import _resolve_recipients
+from markethelm.alerts.notifiers.email_notifier import EmailNotifier
 
 
 def test_resolve_recipients_falls_back_to_env_in_file_mode(monkeypatch) -> None:
@@ -36,7 +36,7 @@ def test_resolve_recipients_allows_explicit_env_opt_in(monkeypatch) -> None:
     assert _resolve_recipients({"id": "a1", "_allow_env_email": True}) == ["ops@example.com"]
 
 
-@patch("src.alerts.notifiers.email_delivery.requests.post")
+@patch("markethelm.alerts.notifiers.email_delivery.requests.post")
 def test_from_alert_does_not_deliver_to_global_mailbox_in_hosted_mode(
     mock_post: MagicMock, monkeypatch
 ) -> None:

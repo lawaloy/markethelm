@@ -99,7 +99,7 @@ def check(root: Path) -> list[str]:
     if inner != want:
         errors.append(f'{_repo_rel_posix(root, lock)} packages[""] version: {inner!r} != {want!r}')
 
-    main_py = root / "dashboard" / "backend" / "main.py"
+    main_py = root / "markethelm" / "dashboard" / "main.py"
     fa, rj = read_main_py_versions(main_py)
     if fa is None or rj is None:
         errors.append(
@@ -177,7 +177,7 @@ def cmd_sync(root: Path) -> int:
     version = read_setup_version(root)
     sync_package_json(root / "dashboard" / "frontend" / "package.json", version)
     sync_package_lock(root / "dashboard" / "frontend" / "package-lock.json", version)
-    err = sync_main_py(root / "dashboard" / "backend" / "main.py", version)
+    err = sync_main_py(root / "markethelm" / "dashboard" / "main.py", version)
     if err:
         print(f"sync: {err}", file=sys.stderr)
         return 2

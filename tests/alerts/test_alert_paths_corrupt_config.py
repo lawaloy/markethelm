@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from src.alerts.alert_paths import (
+from markethelm.alerts.alert_paths import (
     get_enabled_watch_symbols,
     load_alerts_config,
     polish_alerts_config,
@@ -15,7 +15,7 @@ def test_load_alerts_config_returns_none_for_corrupt_json(tmp_path: Path, monkey
     cfg = tmp_path / "alerts.json"
     cfg.write_text("{not-json", encoding="utf-8")
     monkeypatch.setattr(
-        "src.alerts.alert_paths.resolve_alerts_config_path",
+        "markethelm.alerts.alert_paths.resolve_alerts_config_path",
         lambda explicit=None: cfg,
     )
 
@@ -28,7 +28,7 @@ def test_load_alerts_config_returns_none_for_non_object_json(tmp_path: Path, mon
     cfg = tmp_path / "alerts.json"
     cfg.write_text(json.dumps(["not", "a", "dict"]), encoding="utf-8")
     monkeypatch.setattr(
-        "src.alerts.alert_paths.resolve_alerts_config_path",
+        "markethelm.alerts.alert_paths.resolve_alerts_config_path",
         lambda explicit=None: cfg,
     )
 
@@ -105,7 +105,7 @@ def test_get_enabled_watch_symbols_ignores_non_dict_rows(tmp_path: Path, monkeyp
         encoding="utf-8",
     )
     monkeypatch.setattr(
-        "src.alerts.alert_paths.resolve_alerts_config_path",
+        "markethelm.alerts.alert_paths.resolve_alerts_config_path",
         lambda explicit=None: cfg,
     )
 

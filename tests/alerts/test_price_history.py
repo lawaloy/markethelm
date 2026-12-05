@@ -5,16 +5,16 @@ from unittest.mock import MagicMock, call, patch
 import pytest
 import requests
 
-from src.alerts.alert_rules import evaluate_rsi_threshold
-from src.alerts.price_history import (
+from markethelm.alerts.alert_rules import evaluate_rsi_threshold
+from markethelm.alerts.price_history import (
     closes_by_symbol,
     closes_from_candle_payload,
     load_symbol_closes,
     load_symbol_closes_from_market_bars,
     merge_latest_close,
 )
-from src.storage.database import init_database
-from src.storage.market_bars import upsert_market_bars
+from markethelm.storage.database import init_database
+from markethelm.storage.market_bars import upsert_market_bars
 from tests.helpers.market_bars import seed_daily_bars
 
 
@@ -62,7 +62,7 @@ def test_load_symbol_closes_constructs_default_finnhub_client(tmp_path, monkeypa
     """The production path must construct the real client without dependency injection."""
     monkeypatch.delenv("MARKETHELM_DATABASE_URL", raising=False)
     closes = [100.0 + i for i in range(20)]
-    with patch("src.alerts.price_history.FinnhubClient") as client_class:
+    with patch("markethelm.alerts.price_history.FinnhubClient") as client_class:
         client_class.return_value.get_candle_data.return_value = {"s": "ok", "c": closes}
 
         assert load_symbol_closes("AAPL", data_dir=tmp_path) == closes
@@ -107,7 +107,7 @@ def test_rsi_rule_degrades_gracefully_without_any_history(tmp_path, monkeypatch,
     client = MagicMock()
     client.get_candle_data.side_effect = ValueError("no key")
 
-    with caplog.at_level("WARNING", logger="src.alerts.price_history"):
+    with caplog.at_level("WARNING", logger="markethelm.alerts.price_history"):
         history = closes_by_symbol(["AAPL"], [], data_dir=tmp_path, client=client)
 
     assert history == {"AAPL": []}
@@ -215,7 +215,7 @@ def test_load_symbol_closes_keeps_partial_provider_when_longer_than_local(tmp_pa
 
 def test_closes_by_symbol_overlays_snapshot_and_skips_bad_latest():
     with patch(
-        "src.alerts.price_history.load_symbol_closes",
+        "markethelm.alerts.price_history.load_symbol_closes",
         return_value=[100.0, 101.0],
     ) as loader:
         overlaid = closes_by_symbol(
@@ -236,7 +236,7 @@ def test_closes_by_symbol_overlays_snapshot_and_skips_bad_latest():
 
 def test_closes_by_symbol_shares_default_client_across_unique_symbols():
     closes = [100.0 + i for i in range(20)]
-    with patch("src.alerts.price_history.FinnhubClient") as client_class:
+    with patch("markethelm.alerts.price_history.FinnhubClient") as client_class:
         client_class.return_value.get_candle_data.return_value = {"s": "ok", "c": closes}
 
         history = closes_by_symbol(["AAPL", "msft", "aapl"], [])
@@ -252,8 +252,8 @@ def test_closes_by_symbol_shares_default_client_across_unique_symbols():
 @pytest.mark.parametrize("symbols,prefer_provider", [([], True), ([""], True), (["AAPL"], False)])
 def test_closes_by_symbol_does_not_construct_unused_client(symbols, prefer_provider):
     with (
-        patch("src.alerts.price_history.FinnhubClient") as client_class,
-        patch("src.alerts.price_history.load_symbol_closes_from_local", return_value=[]),
+        patch("markethelm.alerts.price_history.FinnhubClient") as client_class,
+        patch("markethelm.alerts.price_history.load_symbol_closes_from_local", return_value=[]),
     ):
         closes_by_symbol(symbols, [], prefer_provider=prefer_provider)
 
@@ -268,7 +268,7 @@ def test_closes_by_symbol_uses_saved_bars_when_default_client_cannot_start(tmp_p
         [{"symbol": "AAPL", "close": 100.0}, {"symbol": "MSFT", "close": 200.0}],
     )
     with patch(
-        "src.alerts.price_history.FinnhubClient", side_effect=ValueError("no key")
+        "markethelm.alerts.price_history.FinnhubClient", side_effect=ValueError("no key")
     ) as client_class:
         history = closes_by_symbol(["AAPL", "MSFT"], [], data_dir=tmp_path)
 

@@ -7,7 +7,7 @@ items, including defaults.webhook_url and webhook_format seeding.
 
 from unittest.mock import MagicMock, patch
 
-from src.alerts.alert_engine import AlertEngine
+from markethelm.alerts.alert_engine import AlertEngine
 
 
 def _price_alert(**overrides):
@@ -42,7 +42,7 @@ def test_evaluate_mixed_notifications_still_dispatches_webhook() -> None:
     )
 
     with patch(
-        "src.alerts.alert_engine.WebhookNotifier.from_alert",
+        "markethelm.alerts.alert_engine.WebhookNotifier.from_alert",
         return_value=webhook,
     ) as from_alert:
         events = engine.evaluate([{"symbol": "AAPL", "close": 150.0}])

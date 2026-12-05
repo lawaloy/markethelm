@@ -1,8 +1,8 @@
 """Dockerfile.web must copy the Vite build from the configured outDir.
 
 The web image used to COPY --from=frontend /build/dist, Vite's default emit
-path. dashboard/frontend/vite.config.ts writes to ../backend/static, which
-resolves to /backend/static against the frontend stage WORKDIR /build. A
+path, while dashboard/frontend/vite.config.ts writes into the FastAPI package's
+static/ directory relative to the frontend stage WORKDIR. A
 successful npm run build then left the Python image without index.html, so
 the hosted SPA never mounted.
 """
@@ -16,7 +16,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DOCKERFILE = REPO_ROOT / "Dockerfile.web"
 VITE_CONFIG = REPO_ROOT / "dashboard" / "frontend" / "vite.config.ts"
-BACKEND_MAIN = REPO_ROOT / "dashboard" / "backend" / "main.py"
+BACKEND_MAIN = REPO_ROOT / "markethelm" / "dashboard" / "main.py"
 
 
 def _frontend_stage(dockerfile: str) -> str:
@@ -67,8 +67,5 @@ def test_dockerfile_web_copies_vite_outdir_into_fastapi_static() -> None:
         f"COPY --from=frontend source {copy_src!r} does not match "
         f"WORKDIR {workdir!r} + Vite outDir {outdir!r} = {resolved_src!r}"
     )
-    assert copy_dest in {
-        "./dashboard/backend/static",
-        "dashboard/backend/static",
-    }
+    assert copy_dest == "./markethelm/dashboard/static"
     assert '_STATIC_DIR = Path(__file__).resolve().parent / "static"' in backend_main

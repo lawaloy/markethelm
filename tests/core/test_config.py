@@ -3,7 +3,7 @@
 import unittest
 from unittest.mock import mock_open, patch
 
-from src.core.config import _DEFAULT_INDICES, get_indices_to_track
+from markethelm.core.config import _DEFAULT_INDICES, get_indices_to_track
 
 
 class TestCoreConfig(unittest.TestCase):

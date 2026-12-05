@@ -202,7 +202,7 @@ section records the intended order of work. It is a plan, not an implementation 
 
 - Keep batch projections and saved quotes as the reliable fallback. Live prices
   layer on top and must degrade to the latest saved quote when the feed is down.
-- Keep the provider behind the existing boundary in `src/services/api_client.py` so
+- Keep the provider behind the existing boundary in `markethelm/services/api_client.py` so
   the data source can change without touching the dashboard or alert rules.
 - Hosted mode (shared database, per-user alerts) is the target. Local file mode
   stays supported for development but is not the customer path.

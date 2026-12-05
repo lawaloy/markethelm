@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from src.analysis.backtesting import backtest_data_dir, evaluate_projections
+from markethelm.analysis.backtesting import backtest_data_dir, evaluate_projections
 from tests.helpers.market_bars import seed_daily_bars, seed_projections
 
 

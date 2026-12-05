@@ -18,11 +18,11 @@ else:
     # bootstrap before Python can cache an unrelated installed scripts namespace.
     import _repo_path
 
+from markethelm.analysis.projection_validation import validation_samples_data_dir
+from markethelm.analysis.return_training import train_candidate
+from markethelm.core.logger import configure_logging, get_logger
+from markethelm.storage.database import database_enabled
 from scripts.projection_baseline import _input_manifest, _snapshot_inputs
-from src.analysis.projection_validation import validation_samples_data_dir
-from src.analysis.return_training import train_candidate
-from src.core.logger import configure_logging, get_logger
-from src.storage.database import database_enabled
 
 logger = get_logger(__name__)
 ROOT = _repo_path.ROOT

@@ -6,7 +6,7 @@ from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
-from src.services.api_client import RateLimiter
+from markethelm.services.api_client import RateLimiter
 
 
 class _Clock:
@@ -34,8 +34,8 @@ def test_rolling_budget_sleeps_when_window_is_full() -> None:
     oldest = clock.now - 10.0
     limiter.call_times = deque([oldest] + [clock.now - 1.0] * (limiter.budget_max_calls - 1))
 
-    with patch("src.services.api_client.time.time", clock.time):
-        with patch("src.services.api_client.time.sleep", clock.sleep):
+    with patch("markethelm.services.api_client.time.time", clock.time):
+        with patch("markethelm.services.api_client.time.sleep", clock.sleep):
             limiter.wait_if_needed()
 
     assert clock.sleeps, "expected a budget sleep when the rolling window is full"
@@ -56,8 +56,8 @@ def test_token_bucket_sleeps_when_tokens_exhausted() -> None:
     limiter.last_refill = clock.now
     limiter.call_times.clear()
 
-    with patch("src.services.api_client.time.time", clock.time):
-        with patch("src.services.api_client.time.sleep", clock.sleep):
+    with patch("markethelm.services.api_client.time.time", clock.time):
+        with patch("markethelm.services.api_client.time.sleep", clock.sleep):
             limiter.wait_if_needed()
 
     assert clock.sleeps, "expected a token-refill sleep"
@@ -72,7 +72,7 @@ def test_concurrent_wait_if_needed_keeps_call_times_consistent() -> None:
     limiter.tokens = float(limiter.calls_per_minute)
     limiter.call_times.clear()
 
-    with patch("src.services.api_client.time.sleep", return_value=None):
+    with patch("markethelm.services.api_client.time.sleep", return_value=None):
         with ThreadPoolExecutor(max_workers=8) as pool:
             list(pool.map(lambda _: limiter.wait_if_needed(), range(40)))
 

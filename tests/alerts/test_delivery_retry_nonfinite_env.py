@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.alerts.notifiers.delivery_retry import (
+from markethelm.alerts.notifiers.delivery_retry import (
     DEFAULT_BASE_SECONDS,
     DEFAULT_MAX_ATTEMPTS,
     DEFAULT_MAX_SECONDS,
@@ -63,7 +63,7 @@ def test_resolve_delivery_retry_settings_rejects_nonfinite_floats(env: dict) -> 
     assert settings.max_seconds == (8.0 if max_raw == "8" else DEFAULT_MAX_SECONDS)
 
 
-@patch("src.alerts.notifiers.delivery_retry.time.sleep")
+@patch("markethelm.alerts.notifiers.delivery_retry.time.sleep")
 def test_deliver_with_retry_never_sleeps_nonfinite_when_env_is_inf(
     mock_sleep: MagicMock,
 ) -> None:

@@ -2,7 +2,7 @@
 
 import math
 
-from src.alerts.notifiers.email_delivery import build_smtp_backend
+from markethelm.alerts.notifiers.email_delivery import build_smtp_backend
 
 
 def _smtp_alert(**overrides):
