@@ -7,6 +7,12 @@ import pytest
 from markethelm.cli.commands import main
 
 
+@pytest.fixture(autouse=True)
+def _working_finnhub_key(monkeypatch):
+    """The key preflight has its own tests; these cover flag plumbing."""
+    monkeypatch.setattr("markethelm.cli.commands.require_working_finnhub_key", lambda: 0)
+
+
 @pytest.mark.parametrize("value", ["0", "-1", "-50"])
 def test_main_rejects_non_positive_top_n(value, monkeypatch):
     monkeypatch.setattr("sys.argv", ["markethelm", "--top-n", value])

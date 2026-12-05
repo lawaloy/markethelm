@@ -170,7 +170,8 @@ def test_disposable_tenant_bootstrap_is_loopback_only() -> None:
     assert credentials[0][0] != credentials[1][0]
     assert all("@example.test" in email for email, _ in credentials)
     assert client.payloads == [
-        {"email": email, "password": password} for email, password in credentials
+        {"accept_terms": True, "email": email, "password": password}
+        for email, password in credentials
     ]
 
     client.base_url = "https://staging.example.com"

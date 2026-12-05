@@ -102,7 +102,7 @@ def test_verify_email_request_is_generic_for_unknown_and_junk_emails(hosted_clie
 def test_login_junk_email_matches_wrong_password_401(hosted_client):
     registered = hosted_client.post(
         "/api/auth/register",
-        json={"email": "login-enum@example.com", "password": "password123"},
+        json={"accept_terms": True, "email": "login-enum@example.com", "password": "password123"},
     )
     assert registered.status_code == 200
     wrong_password = hosted_client.post(

@@ -39,7 +39,7 @@ def test_unverified_session_gated_for_verification_env_aliases(client, monkeypat
     email = f"gated-{flag}@example.com"
     registered = client.post(
         "/api/auth/register",
-        json={"email": email, "password": "password123"},
+        json={"accept_terms": True, "email": email, "password": "password123"},
     )
     assert registered.status_code == 200
     headers = {"Authorization": f"Bearer {registered.json()['access_token']}"}

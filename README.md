@@ -84,28 +84,22 @@ py -3 -m venv .venv
 
 </details>
 
-Install the published package, which includes the dashboard:
+Install the published package and start the dashboard:
 
 ```bash
 pip install markethelm
-```
-
-Create `.env` in your working directory:
-
-```text
-FINNHUB_API_KEY=your-api-key-here
-DATA_DIR=./data
-```
-
-From that same directory, collect market data and start the dashboard:
-
-```bash
-markethelm
 markethelm-web
 ```
 
-Open <http://localhost:8000>. The CLI, dashboard, and API share the saved market
-data in `DATA_DIR`; the dashboard's market views need an initial fetch.
+Open <http://localhost:8000>. The setup guide asks for your Finnhub key, runs the
+first collection, and helps you create a first watch. `markethelm-web --help`
+lists the host and port options.
+
+To collect from the command line, run `markethelm`. It uses the key saved by the
+setup guide, or `FINNHUB_API_KEY` from your environment or `.env`, and stops
+right away when the key is missing or a placeholder. The CLI writes to `./data`
+and the installed dashboard reads `~/.markethelm/data`; set `DATA_DIR` to share
+one folder.
 
 For AI-generated briefs, install `pip install "markethelm[ai]"` and set
 `OPENAI_API_KEY` in `.env`. With no key, the brief uses a template.

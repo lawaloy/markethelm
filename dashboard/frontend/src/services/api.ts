@@ -17,6 +17,11 @@ import type {
   AlertsStatus,
   AlertsRunResponse,
   AuthResponse,
+  DataSourceCheck,
+  LegalDocument,
+  OnboardingStatus,
+  LegalDocumentKind,
+  RegisterRequest,
   User,
   QuoteMeta,
 } from '../types';
@@ -154,8 +159,7 @@ export const alertsApi = {
 };
 
 export const authApi = {
-  register: (body: { email: string; password: string }) =>
-    api.post<AuthResponse>('/api/auth/register', body),
+  register: (body: RegisterRequest) => api.post<AuthResponse>('/api/auth/register', body),
   login: (body: { email: string; password: string }) =>
     api.post<AuthResponse>('/api/auth/login', body),
   me: () => api.get<User>('/api/auth/me'),
@@ -177,6 +181,32 @@ export const authApi = {
     api.post<{ message: string }>('/api/auth/verify-email/request', { email }),
   confirmEmailVerification: (token: string) =>
     api.post<{ message: string }>('/api/auth/verify-email/confirm', { token }),
+};
+
+export const legalApi = {
+  getIndex: () => api.get<{ version: string; documents: LegalDocumentKind[] }>('/api/legal'),
+  getDocument: (kind: LegalDocumentKind) =>
+    api.get<LegalDocument>(`/api/legal/${encodeURIComponent(kind)}`),
+};
+
+export const onboardingApi = {
+  get: () => api.get<OnboardingStatus>('/api/onboarding'),
+  setDismissed: (dismissed: boolean) => api.put<OnboardingStatus>('/api/onboarding', { dismissed }),
+  saveDataSource: (apiKey: string) =>
+    api.put<DataSourceCheck>(
+      '/api/onboarding/data-source',
+      { api_key: apiKey },
+      { timeout: 20000 },
+    ),
+  verifyDataSource: () =>
+    api.post<DataSourceCheck>('/api/onboarding/verify-data-source', null, { timeout: 20000 }),
+  startCollection: () =>
+    api.post<{ status: string; message: string; is_running: boolean }>('/api/refresh'),
+  createFirstWatch: (body: {
+    symbol: string;
+    operator: 'less_than' | 'greater_than';
+    value: number;
+  }) => api.post<{ alert: unknown; status: OnboardingStatus }>('/api/onboarding/first-watch', body),
 };
 
 export default api;

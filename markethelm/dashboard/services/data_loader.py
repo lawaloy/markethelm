@@ -21,7 +21,7 @@ from markethelm.utils.tickers import normalize_ticker
 _ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
-def _default_data_dir() -> Path:
+def default_data_dir() -> Path:
     """Resolve data directory: DATA_DIR env, repo data/ when developing, else user data dir."""
 
     env_dir = os.getenv("DATA_DIR")
@@ -77,7 +77,7 @@ class DataLoader:
 
     def __init__(self, data_dir: Optional[Path] = None):
         if data_dir is None:
-            self.data_dir = _default_data_dir()
+            self.data_dir = default_data_dir()
         else:
             self.data_dir = Path(data_dir).resolve()
 

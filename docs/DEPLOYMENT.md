@@ -260,6 +260,11 @@ file; use the selected platform's secret manager.
 - [ ] Choose the application host, managed PostgreSQL provider, region, and budget.
 - [ ] Choose SendGrid, Mailgun, or SES and the sender domain/address.
 - [ ] Choose the monitoring service and its email/Slack/PagerDuty destination.
+- [ ] Have the draft Terms of Service and Privacy Policy reviewed and set the
+      `MARKETHELM_OPERATOR_*` details ([legal pages](CONFIGURATION.md#legal-pages)).
+- [ ] Choose an S3-compatible bucket for the
+      [projection evidence archive](#projection-evidence-archive) before Actions
+      artifacts expire.
 - [ ] Record the availability target, database RPO/RTO, backup retention, and
       person responsible for acknowledging staging incidents.
 
@@ -469,6 +474,10 @@ for `--replace-existing` upsert semantics.
 | `MARKETHELM_RATE_LIMIT_AUTH_EMAIL`      | Dashboard backend               | Verification/reset email requests/client/hour (default `5`)                                 |
 | `MARKETHELM_RATE_LIMIT_EXPENSIVE`       | Dashboard backend               | Expensive write requests/client/minute (default `10`)                                       |
 | `MARKETHELM_TRUSTED_PROXY_CIDRS`        | Dashboard backend               | Comma-separated proxy CIDRs allowed to supply `X-Forwarded-For`                             |
+| `MARKETHELM_OPERATOR_NAME`              | Dashboard backend               | Operator named in the draft Terms and Privacy Policy                                        |
+| `MARKETHELM_OPERATOR_CONTACT_EMAIL`     | Dashboard backend               | Contact address shown in the legal pages                                                    |
+| `MARKETHELM_OPERATOR_JURISDICTION`      | Dashboard backend               | Governing-law jurisdiction in the Terms                                                     |
+| `MARKETHELM_LOG_RETENTION`              | Dashboard backend               | Log retention period stated in the Privacy Policy (e.g. `30 days`)                          |
 | `ALERT_WEBHOOK_URL`                     | Tracker (alerts)                | Default webhook when rules use `webhook` without per-rule `url`                             |
 | `ALERT_WEBHOOK_FORMAT`                  | Tracker (alerts)                | `json`, `slack`, or `discord` webhook body format                                           |
 | `DISCORD_WEBHOOK_URL`                   | Tracker (alerts)                | Default Discord incoming webhook URL when a rule has no `webhook_url`                       |
@@ -631,7 +640,8 @@ Use this when moving from **local dev** to a **public host**. For day-to-day dev
 6. **Email**: verify a sender domain and configure SendGrid, Mailgun, or SES SMTP. Users only enter their recipient address in Helmtower.
 7. **Operations**: configure rate limits/proxies, collect `/metrics`, and monitor `/health/ready` plus `/health/worker`.
 8. **Secrets**: keep all credentials in the host secret manager; never commit `.env`.
-9. **Staging proof**: test cross-tenant isolation, a real alert with the dashboard stopped, provider failures/retries, backup/restore, and worker recovery before public traffic.
+9. **Legal pages**: set `MARKETHELM_OPERATOR_*`, replace the draft text after legal review, and bump `LEGAL_DOCUMENTS_VERSION` in `markethelm/legal/__init__.py` whenever the text changes.
+10. **Staging proof**: test cross-tenant isolation, a real alert with the dashboard stopped, provider failures/retries, backup/restore, and worker recovery before public traffic.
 
 Roadmap context: [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
@@ -717,6 +727,54 @@ Use cron (Linux/Mac), Task Scheduler (Windows), or systemd to run once per day.
 For alert evaluation on a schedule (independent of dashboard access), use
 `markethelm alerts run --loop`. Alert component boundaries and unsupported rule
 types/channels are documented in [ARCHITECTURE.md](ARCHITECTURE.md#alert-workflow).
+
+---
+
+</details>
+
+<a id="projection-evidence-archive"></a>
+<details>
+<summary><b>Projection evidence archive</b></summary>
+
+The scheduled `Projection evidence collection` workflow (`schedule.yml`) keeps the
+cumulative `market_bars.sqlite` plus its assessment, validation, and forward-forecast
+reports. Each run now writes `evidence-manifest.json` with the SHA-256 and size of
+every file and the hash of the previous snapshot's manifest, and checks restored
+files against it before collecting. `scripts/evidence_archive.py` does the work.
+
+**Default (nothing configured):** the archive stays in GitHub Actions artifacts, as
+before, and **expires after 90 days** without a successful run.
+
+**Durable store:** set repository variables and secrets, and the workflow restores
+from and publishes to object storage. It still uploads the artifact as a short-term copy.
+
+| Setting                                                       | Kind     | Purpose                                                   |
+| ------------------------------------------------------------- | -------- | --------------------------------------------------------- |
+| `MARKETHELM_EVIDENCE_BUCKET`                                  | variable | Bucket name; setting it selects the `s3` store            |
+| `MARKETHELM_EVIDENCE_ENDPOINT_URL`                            | variable | Non-AWS endpoint (Cloudflare R2, Backblaze B2, MinIO)     |
+| `MARKETHELM_EVIDENCE_REGION`                                  | variable | Region, when the provider needs one                       |
+| `MARKETHELM_EVIDENCE_PREFIX`                                  | variable | Key prefix (default `projection-evidence`)                |
+| `MARKETHELM_EVIDENCE_STORE`                                   | variable | Force `artifact`, `s3`, or `local` (with `..._LOCAL_DIR`) |
+| `MARKETHELM_EVIDENCE_ACCESS_KEY_ID` / `..._SECRET_ACCESS_KEY` | secret   | Credentials, passed only to the restore and publish steps |
+
+Give the credentials read and write access to that prefix only, and turn on bucket
+versioning or object lock if the provider has it. Snapshots are immutable:
+`snapshots/<id>/` holds the files and manifest, and `LATEST` points at the newest.
+Publishing refuses to overwrite a snapshot or to fork the chain.
+
+**Migrating the artifact chain:** the first run with an empty store restores the
+latest artifact, carries its data forward, and publishes a new root snapshot that
+names the artifact in its `source`. To keep the history of every unexpired run as
+linked snapshots instead, import it before that run (`pip install -e ".[s3]"` first):
+
+```bash
+export MARKETHELM_EVIDENCE_BUCKET=... AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=...
+GITHUB_TOKEN=$(gh auth token) python scripts/evidence_archive.py import-github --repo lawaloy/markethelm
+python scripts/evidence_archive.py list   # verifies the chain from LATEST
+```
+
+Use `--latest-only` for just the newest artifact, or `import-dir <zip or folder>`
+for an artifact you downloaded by hand.
 
 ---
 

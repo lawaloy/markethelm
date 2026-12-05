@@ -26,6 +26,7 @@ def test_register_rejects_oversized_password(client, multi_user_env):
     response = client.post(
         "/api/auth/register",
         json={
+            "accept_terms": True,
             "email": "toolong@example.com",
             "password": "x" * (MAX_PASSWORD_LENGTH + 1),
         },
@@ -36,7 +37,7 @@ def test_register_rejects_oversized_password(client, multi_user_env):
 def test_login_rejects_oversized_password(client, multi_user_env):
     ok = client.post(
         "/api/auth/register",
-        json={"email": "ok@example.com", "password": "password123"},
+        json={"accept_terms": True, "email": "ok@example.com", "password": "password123"},
     )
     assert ok.status_code == 200
 

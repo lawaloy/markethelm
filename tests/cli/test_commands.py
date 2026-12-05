@@ -7,6 +7,12 @@ import pytest
 from markethelm.cli.commands import main
 
 
+@pytest.fixture(autouse=True)
+def _working_finnhub_key(monkeypatch):
+    """The key preflight has its own tests; these cover flag plumbing."""
+    monkeypatch.setattr("markethelm.cli.commands.require_working_finnhub_key", lambda: 0)
+
+
 @pytest.mark.parametrize(
     ("argv", "include_profile", "use_screener", "top_n"),
     [

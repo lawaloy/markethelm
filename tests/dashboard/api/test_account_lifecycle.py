@@ -26,7 +26,8 @@ def test_verification_is_single_use_and_unlocks_login(client, monkeypatch):
         lambda **kwargs: sent.update(kwargs) is None or True,
     )
     registered = client.post(
-        "/api/auth/register", json={"email": "verify@example.com", "password": "password123"}
+        "/api/auth/register",
+        json={"accept_terms": True, "email": "verify@example.com", "password": "password123"},
     )
     assert registered.status_code == 200
     token = sent["token"]
@@ -59,7 +60,8 @@ def test_password_reset_is_generic_and_single_use(client, monkeypatch):
         lambda **kwargs: sent.update(kwargs) is None or True,
     )
     client.post(
-        "/api/auth/register", json={"email": "reset@example.com", "password": "password123"}
+        "/api/auth/register",
+        json={"accept_terms": True, "email": "reset@example.com", "password": "password123"},
     )
     known = client.post("/api/auth/password-reset/request", json={"email": "reset@example.com"})
     unknown = client.post("/api/auth/password-reset/request", json={"email": "missing@example.com"})
@@ -94,7 +96,8 @@ def test_password_reset_is_generic_and_single_use(client, monkeypatch):
 def test_failed_delivery_does_not_leave_live_token(client, monkeypatch):
     monkeypatch.setattr("markethelm.dashboard.api.auth.send_account_email", lambda **_kwargs: False)
     registered = client.post(
-        "/api/auth/register", json={"email": "maildown@example.com", "password": "password123"}
+        "/api/auth/register",
+        json={"accept_terms": True, "email": "maildown@example.com", "password": "password123"},
     )
     assert registered.status_code == 200
 
@@ -111,7 +114,7 @@ def test_verify_email_request_is_generic_and_skips_verified(client, monkeypatch)
     )
     client.post(
         "/api/auth/register",
-        json={"email": "verify-req@example.com", "password": "password123"},
+        json={"accept_terms": True, "email": "verify-req@example.com", "password": "password123"},
     )
     # Registration already queued one verification email.
     sent.clear()
@@ -135,7 +138,11 @@ def test_failed_password_reset_delivery_does_not_leave_live_token(client, monkey
     monkeypatch.setattr("markethelm.dashboard.api.auth.send_account_email", lambda **_kwargs: True)
     registered = client.post(
         "/api/auth/register",
-        json={"email": "reset-maildown@example.com", "password": "password123"},
+        json={
+            "accept_terms": True,
+            "email": "reset-maildown@example.com",
+            "password": "password123",
+        },
     )
     assert registered.status_code == 200
 
@@ -157,7 +164,11 @@ def test_failed_verify_email_request_delivery_does_not_leave_live_token(client, 
     monkeypatch.setattr("markethelm.dashboard.api.auth.send_account_email", lambda **_kwargs: True)
     registered = client.post(
         "/api/auth/register",
-        json={"email": "verify-maildown@example.com", "password": "password123"},
+        json={
+            "accept_terms": True,
+            "email": "verify-maildown@example.com",
+            "password": "password123",
+        },
     )
     assert registered.status_code == 200
 

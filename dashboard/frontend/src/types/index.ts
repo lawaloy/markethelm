@@ -316,10 +316,77 @@ export interface User {
   id: string;
   email: string;
   created_at: string;
+  email_verified?: boolean;
+  terms_version?: string | null;
+  terms_accepted_at?: string | null;
+}
+
+export type LegalDocumentKind = 'terms' | 'privacy';
+
+export type LegalBlock =
+  | { type: 'heading'; text: string }
+  | { type: 'paragraph'; text: string }
+  | { type: 'list'; items: string[] };
+
+export interface LegalDocument {
+  kind: LegalDocumentKind;
+  title: string;
+  version: string;
+  draft: boolean;
+  blocks: LegalBlock[];
+  unset_settings: string[];
+}
+
+export interface RegisterRequest {
+  email: string;
+  password: string;
+  accept_terms: boolean;
+  terms_version?: string;
 }
 
 export interface AuthResponse {
   access_token: string;
   token_type: string;
   user: User;
+}
+
+export type OnboardingStepName = 'data_source' | 'first_collection' | 'first_watch';
+
+export interface OnboardingRefreshSnapshot {
+  is_running: boolean;
+  last_status: string | null;
+  progress: string | null;
+  error_code: string | null;
+  started_at: string | null;
+  last_refresh: string | null;
+}
+
+export interface OnboardingStatus {
+  mode: 'local' | 'account';
+  show: boolean;
+  dismissed: boolean;
+  completed: boolean;
+  current_step: OnboardingStepName | null;
+  steps: {
+    data_source: {
+      done: boolean;
+      provider: string;
+      key_configured: boolean;
+      key_rejected: boolean;
+      can_configure: boolean;
+    };
+    first_collection: {
+      done: boolean;
+      latest_date: string | null;
+      needs_fetch: boolean;
+      refresh: Partial<OnboardingRefreshSnapshot>;
+    };
+    first_watch: { done: boolean; active_watches: number };
+  };
+}
+
+export interface DataSourceCheck {
+  ok: boolean;
+  code: string;
+  message: string;
 }
