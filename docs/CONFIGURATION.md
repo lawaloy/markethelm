@@ -137,7 +137,8 @@ candles is plan-dependent; see [DATA_PROVIDERS.md](DATA_PROVIDERS.md).
 <details>
 <summary><b>Custom market-data providers</b></summary>
 
-The Finnhub boundary lives in `markethelm/services/api_client.py`. A replacement provider
+See [DATA_PROVIDERS.md](DATA_PROVIDERS.md) for Finnhub's licensing terms and
+the pending provider decision. The Finnhub boundary lives in `markethelm/services/api_client.py`. A replacement provider
 should preserve the existing client contract or be introduced behind an adapter so
 screening and workflow code do not become provider-specific. It must also define
 authentication, quotas, retry behavior, response normalization, and tests.

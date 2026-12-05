@@ -220,7 +220,8 @@ section records the intended order of work. It is a plan, not an implementation 
 2. **Choose and validate a live-quote provider.** Confirm that the chosen plan
    allows the needed symbol count, update rate, and redistribution to end users.
    Open question: whether the current Finnhub plan is sufficient or another
-   provider is required.
+   provider is required. Finnhub's terms and the options are in
+   [DATA_PROVIDERS.md](DATA_PROVIDERS.md); the decision is pending.
 3. **Add a quote service in the backend.** A long-running component that holds the
    provider connection, normalizes ticks, and writes the latest quote and intraday
    bars to the shared store. Open question: whether it runs inside the existing
