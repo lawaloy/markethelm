@@ -90,25 +90,44 @@ def _verify_password(password: str, stored: str) -> bool:
         return False
 
 
-def create_user(email: str, password: str) -> Dict[str, Any]:
+def create_user(
+    email: str, password: str, *, terms_version: Optional[str] = None
+) -> Dict[str, Any]:
+    """Create an account; *terms_version* records the legal documents accepted at sign-up."""
     normalized = _normalize_email(email)
 
     user_id = str(uuid.uuid4())
     created_at = datetime.now(timezone.utc).isoformat()
     password_hash = _hash_password(password)
+    terms_accepted_at = created_at if terms_version else None
 
     with get_connection() as conn:
         try:
             conn.execute(
-                "INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ?, ?, ?)",
-                (user_id, normalized, password_hash, created_at),
+                "INSERT INTO users (id, email, password_hash, created_at, terms_accepted_at, "
+                "terms_version) VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    user_id,
+                    normalized,
+                    password_hash,
+                    created_at,
+                    terms_accepted_at,
+                    terms_version or None,
+                ),
             )
         except Exception as exc:
             if "UNIQUE" in str(exc).upper():
                 raise UserError("An account with this email already exists.") from exc
             raise
 
-    return {"id": user_id, "email": normalized, "created_at": created_at, "session_version": 1}
+    return {
+        "id": user_id,
+        "email": normalized,
+        "created_at": created_at,
+        "session_version": 1,
+        "terms_version": terms_version or None,
+        "terms_accepted_at": terms_accepted_at,
+    }
 
 
 def authenticate_user(email: str, password: str) -> Optional[Dict[str, Any]]:
@@ -135,8 +154,8 @@ def authenticate_user(email: str, password: str) -> Optional[Dict[str, Any]]:
 def get_user_by_id(user_id: str) -> Optional[Dict[str, Any]]:
     with get_connection() as conn:
         row = conn.execute(
-            "SELECT id, email, created_at, email_verified_at, session_version FROM users WHERE id "
-            "= ?",
+            "SELECT id, email, created_at, email_verified_at, session_version, terms_version, "
+            "terms_accepted_at FROM users WHERE id = ?",
             (user_id,),
         ).fetchone()
     if not row:
@@ -147,6 +166,8 @@ def get_user_by_id(user_id: str) -> Optional[Dict[str, Any]]:
         "created_at": row["created_at"],
         "email_verified": bool(row["email_verified_at"]),
         "session_version": int(row["session_version"]),
+        "terms_version": row["terms_version"],
+        "terms_accepted_at": row["terms_accepted_at"],
     }
 
 
@@ -157,8 +178,8 @@ def get_user_by_email(email: str) -> Optional[Dict[str, Any]]:
         return None
     with get_connection() as conn:
         row = conn.execute(
-            "SELECT id, email, created_at, email_verified_at, session_version FROM users WHERE "
-            "email = ?",
+            "SELECT id, email, created_at, email_verified_at, session_version, terms_version, "
+            "terms_accepted_at FROM users WHERE email = ?",
             (normalized,),
         ).fetchone()
     if not row:
@@ -169,6 +190,8 @@ def get_user_by_email(email: str) -> Optional[Dict[str, Any]]:
         "created_at": row["created_at"],
         "email_verified": bool(row["email_verified_at"]),
         "session_version": int(row["session_version"]),
+        "terms_version": row["terms_version"],
+        "terms_accepted_at": row["terms_accepted_at"],
     }
 
 

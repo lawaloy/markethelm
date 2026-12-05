@@ -27,7 +27,7 @@ class TestAuthAPI:
         monkeypatch.delenv("MARKETHELM_DATABASE_URL", raising=False)
         r = client.post(
             "/api/auth/register",
-            json={"email": "a@example.com", "password": "password123"},
+            json={"accept_terms": True, "email": "a@example.com", "password": "password123"},
         )
         assert r.status_code == 501
 
@@ -54,7 +54,7 @@ class TestAuthAPI:
     def test_register_login_and_me(self, client, multi_user_env):
         r = client.post(
             "/api/auth/register",
-            json={"email": "user@example.com", "password": "password123"},
+            json={"accept_terms": True, "email": "user@example.com", "password": "password123"},
         )
         assert r.status_code == 200
         data = r.json()
@@ -76,7 +76,7 @@ class TestAuthAPI:
     def test_login_invalid_credentials(self, client, multi_user_env):
         client.post(
             "/api/auth/register",
-            json={"email": "user@example.com", "password": "password123"},
+            json={"accept_terms": True, "email": "user@example.com", "password": "password123"},
         )
         r = client.post(
             "/api/auth/login",
@@ -85,13 +85,13 @@ class TestAuthAPI:
         assert r.status_code == 401
 
     def test_register_duplicate_email_returns_400(self, client, multi_user_env):
-        payload = {"email": "User@Example.com", "password": "password123"}
+        payload = {"accept_terms": True, "email": "User@Example.com", "password": "password123"}
         first = client.post("/api/auth/register", json=payload)
         assert first.status_code == 200
 
         duplicate = client.post(
             "/api/auth/register",
-            json={"email": " user@example.com ", "password": "password123"},
+            json={"accept_terms": True, "email": " user@example.com ", "password": "password123"},
         )
 
         assert duplicate.status_code == 400
@@ -132,7 +132,7 @@ class TestAuthAPI:
     def test_me_rejects_token_for_deleted_user(self, client, multi_user_env):
         registered = client.post(
             "/api/auth/register",
-            json={"email": "deleted@example.com", "password": "password123"},
+            json={"accept_terms": True, "email": "deleted@example.com", "password": "password123"},
         )
         assert registered.status_code == 200
         user_id = registered.json()["user"]["id"]
@@ -162,7 +162,7 @@ class TestAuthAPI:
 
         r = client.post(
             "/api/auth/register",
-            json={"email": "nosecret@example.com", "password": "password123"},
+            json={"accept_terms": True, "email": "nosecret@example.com", "password": "password123"},
         )
         assert r.status_code == 500
         assert "MARKETHELM_AUTH_SECRET" in r.json()["detail"]
@@ -177,7 +177,11 @@ class TestAuthAPI:
 
         registered = client.post(
             "/api/auth/register",
-            json={"email": "login-secret@example.com", "password": "password123"},
+            json={
+                "accept_terms": True,
+                "email": "login-secret@example.com",
+                "password": "password123",
+            },
         )
         assert registered.status_code == 200
 

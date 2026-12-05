@@ -41,7 +41,7 @@ def test_unverified_session_allowed_for_verification_env_off_aliases(client, mon
     email = f"ungated-{flag}@example.com"
     registered = client.post(
         "/api/auth/register",
-        json={"email": email, "password": "password123"},
+        json={"accept_terms": True, "email": email, "password": "password123"},
     )
     assert registered.status_code == 200
     headers = {"Authorization": f"Bearer {registered.json()['access_token']}"}

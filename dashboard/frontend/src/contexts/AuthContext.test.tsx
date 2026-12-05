@@ -571,7 +571,7 @@ describe('AuthProvider', () => {
           <button
             type="button"
             onClick={() => {
-              void doRegister('reg@example.com', 'secret');
+              void doRegister('reg@example.com', 'secret', '2026-12-05-draft');
             }}
           >
             register
@@ -598,6 +598,8 @@ describe('AuthProvider', () => {
     expect(register).toHaveBeenCalledWith({
       email: 'reg@example.com',
       password: 'secret',
+      accept_terms: true,
+      terms_version: '2026-12-05-draft',
     });
     expect(localStorage.getItem(AUTH_TOKEN_KEY)).toBe('reg-token');
   });

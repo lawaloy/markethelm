@@ -8,7 +8,8 @@ interface AuthContextType {
   loading: boolean;
   multiUserEnabled: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string) => Promise<void>;
+  /** Sign-up always sends explicit terms acceptance; termsVersion is the version shown. */
+  register: (email: string, password: string, termsVersion?: string) => Promise<void>;
   logout: () => Promise<void>;
   clearSession: () => void;
 }
@@ -105,8 +106,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setMultiUserEnabled(true);
   }, []);
 
-  const register = useCallback(async (email: string, password: string) => {
-    const { data } = await authApi.register({ email, password });
+  const register = useCallback(async (email: string, password: string, termsVersion?: string) => {
+    const { data } = await authApi.register({
+      email,
+      password,
+      accept_terms: true,
+      ...(termsVersion ? { terms_version: termsVersion } : {}),
+    });
     setAuthToken(data.access_token);
     setUser(data.user);
     setMultiUserEnabled(true);

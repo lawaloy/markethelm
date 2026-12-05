@@ -33,7 +33,11 @@ def test_password_reset_confirm_revokes_leftover_reset_tokens(client, monkeypatc
     )
     registered = client.post(
         "/api/auth/register",
-        json={"email": "leftover-reset@example.com", "password": "password123"},
+        json={
+            "accept_terms": True,
+            "email": "leftover-reset@example.com",
+            "password": "password123",
+        },
     )
     assert registered.status_code == 200
     user_id = registered.json()["user"]["id"]

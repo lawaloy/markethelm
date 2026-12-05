@@ -17,6 +17,9 @@ import type {
   AlertsStatus,
   AlertsRunResponse,
   AuthResponse,
+  LegalDocument,
+  LegalDocumentKind,
+  RegisterRequest,
   User,
   QuoteMeta,
 } from '../types';
@@ -154,8 +157,7 @@ export const alertsApi = {
 };
 
 export const authApi = {
-  register: (body: { email: string; password: string }) =>
-    api.post<AuthResponse>('/api/auth/register', body),
+  register: (body: RegisterRequest) => api.post<AuthResponse>('/api/auth/register', body),
   login: (body: { email: string; password: string }) =>
     api.post<AuthResponse>('/api/auth/login', body),
   me: () => api.get<User>('/api/auth/me'),
@@ -177,6 +179,12 @@ export const authApi = {
     api.post<{ message: string }>('/api/auth/verify-email/request', { email }),
   confirmEmailVerification: (token: string) =>
     api.post<{ message: string }>('/api/auth/verify-email/confirm', { token }),
+};
+
+export const legalApi = {
+  getIndex: () => api.get<{ version: string; documents: LegalDocumentKind[] }>('/api/legal'),
+  getDocument: (kind: LegalDocumentKind) =>
+    api.get<LegalDocument>(`/api/legal/${encodeURIComponent(kind)}`),
 };
 
 export default api;

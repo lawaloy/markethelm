@@ -147,6 +147,32 @@ authentication, quotas, retry behavior, response normalization, and tests.
 
 </details>
 
+<a id="legal-pages"></a>
+<details>
+<summary><b>Terms of Service and Privacy Policy</b></summary>
+
+The dashboard serves `/terms` and `/privacy` from `markethelm/legal/terms.md` and
+`privacy.md`. Both are **drafts that need legal review** before customers rely on them.
+Operator details are never invented; set them in the environment, or they render as
+visible placeholders such as `[Operator name]`:
+
+| Setting                             | Fills in                                    |
+| ----------------------------------- | ------------------------------------------- |
+| `MARKETHELM_OPERATOR_NAME`          | Who runs the service ("we")                 |
+| `MARKETHELM_OPERATOR_CONTACT_EMAIL` | Contact for legal and privacy requests      |
+| `MARKETHELM_OPERATOR_JURISDICTION`  | Governing law, for example "the State of X" |
+| `MARKETHELM_LOG_RETENTION`          | How long logs and backups are kept          |
+
+Hosted sign-up requires ticking "I agree to the Terms of Service and Privacy Policy".
+The account stores `terms_accepted_at` and `terms_version` (migration 11). When the
+text changes in substance, bump `LEGAL_DOCUMENTS_VERSION` in `markethelm/legal/__init__.py`;
+the `-draft` suffix drives the draft banner. Accounts created before migration 11 keep
+`NULL` acceptance rather than a backfilled consent.
+
+---
+
+</details>
+
 ## Related
 
 - [USAGE.md](USAGE.md): how to run the tracker

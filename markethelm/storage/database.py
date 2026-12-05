@@ -308,6 +308,16 @@ _MIGRATIONS = (
     ON paper_risk_decisions(user_id, evaluated_at DESC)""",
         ),
     ),
+    Migration(
+        version=11,
+        name="terms_acceptance",
+        # Existing accounts keep NULL: they never accepted these documents, and a
+        # backfilled timestamp would claim consent that was not given.
+        statements=(
+            "ALTER TABLE users ADD COLUMN terms_accepted_at TEXT",
+            "ALTER TABLE users ADD COLUMN terms_version TEXT",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = _MIGRATIONS[-1].version

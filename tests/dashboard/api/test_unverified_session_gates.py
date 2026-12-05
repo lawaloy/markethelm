@@ -30,7 +30,7 @@ def test_unverified_registration_token_is_forbidden_until_confirm(client, monkey
     )
     registered = client.post(
         "/api/auth/register",
-        json={"email": "gated@example.com", "password": "password123"},
+        json={"accept_terms": True, "email": "gated@example.com", "password": "password123"},
     )
     assert registered.status_code == 200
     headers = {"Authorization": f"Bearer {registered.json()['access_token']}"}
@@ -89,7 +89,7 @@ def unverified_headers(client, monkeypatch):
     )
     registered = client.post(
         "/api/auth/register",
-        json={"email": "gated-more@example.com", "password": "password123"},
+        json={"accept_terms": True, "email": "gated-more@example.com", "password": "password123"},
     )
     assert registered.status_code == 200
     return {"Authorization": f"Bearer {registered.json()['access_token']}"}
@@ -142,7 +142,7 @@ def test_unverified_logout_does_not_revoke_the_registration_token(client, monkey
     )
     registered = client.post(
         "/api/auth/register",
-        json={"email": "gated-logout@example.com", "password": "password123"},
+        json={"accept_terms": True, "email": "gated-logout@example.com", "password": "password123"},
     )
     assert registered.status_code == 200
     headers = {"Authorization": f"Bearer {registered.json()['access_token']}"}
