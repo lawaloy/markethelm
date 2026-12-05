@@ -314,3 +314,142 @@ test('does not treat an unrelated merge rejection as a stale-check race', async 
     /Required review is missing/,
   );
 });
+
+const retriggerDependabotPr = {
+  state: 'open',
+  merged: false,
+  mergeable_state: 'clean',
+  user: { login: 'dependabot[bot]' },
+  head: {
+    ref: 'dependabot/pip/pip-all-1',
+    sha: 'dep-head',
+    repo: { full_name: 'lawaloy/markethelm' },
+  },
+  base: { ref: 'main', sha: 'base-sha' },
+  labels: [],
+};
+
+const runDependabotRetrigger = async ({
+  pulls,
+  workflowRuns = [],
+  aheadBy = [0],
+  mergeErrors = [],
+}) => {
+  const originalLane = process.env.LANE;
+  const originalPullNumber = process.env.PULL_NUMBER;
+  const originalProfile = process.env.POLL_PROFILE;
+  process.env.LANE = 'dependabot';
+  process.env.PULL_NUMBER = '0';
+  process.env.POLL_PROFILE = 'default';
+
+  const calls = { get: 0, merge: 0, updateBranch: 0 };
+  let failure = '';
+  const info = [];
+  const listForRef = () => {};
+  const github = {
+    rest: {
+      checks: { listForRef },
+      actions: {
+        listWorkflowRunsForRepo: async () => ({ data: { workflow_runs: workflowRuns } }),
+      },
+      repos: {
+        compareCommits: async () => ({
+          data: { ahead_by: aheadBy.length > 1 ? aheadBy.shift() : aheadBy[0] },
+        }),
+      },
+      pulls: {
+        get: async () => {
+          const index = Math.min(calls.get, pulls.length - 1);
+          calls.get += 1;
+          return { data: pulls[index] };
+        },
+        merge: async () => {
+          calls.merge += 1;
+          const error = mergeErrors.shift();
+          if (error) throw error;
+        },
+        updateBranch: async () => {
+          calls.updateBranch += 1;
+        },
+      },
+    },
+    paginate: async (route) => {
+      if (route === listForRef) return [];
+      throw new Error('Unexpected pagination route');
+    },
+  };
+
+  try {
+    await finish({
+      github,
+      context: {
+        payload: { workflow_run: { pull_requests: [{ number: 830 }] } },
+        repo: { owner: 'lawaloy', repo: 'markethelm' },
+      },
+      core: {
+        info: (message) => info.push(message),
+        setFailed: (message) => {
+          failure = message;
+        },
+      },
+    });
+  } finally {
+    for (const [key, value] of [
+      ['LANE', originalLane],
+      ['PULL_NUMBER', originalPullNumber],
+      ['POLL_PROFILE', originalProfile],
+    ]) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+  return { calls, failure, info };
+};
+
+test('blocked PR with trigger workflows still running exits without failing', async () => {
+  const blocked = { ...retriggerDependabotPr, mergeable_state: 'blocked' };
+  const { calls, failure, info } = await runDependabotRetrigger({
+    pulls: [blocked],
+    workflowRuns: [
+      { name: 'CI', status: 'in_progress' },
+      { name: 'PR Description', status: 'completed' },
+      { name: 'Dependabot Auto Prepare', status: 'in_progress' },
+    ],
+  });
+
+  assert.equal(failure, '');
+  assert.equal(calls.merge, 0);
+  assert.equal(calls.get, 1);
+  assert.ok(info.some((line) => line.includes('blocked while CI still run')));
+});
+
+test('base branch modified during merge updates a now-behind branch', async () => {
+  const baseMoved = Object.assign(
+    new Error('Base branch was modified. Review and try the merge again.'),
+    {
+      status: 405,
+    },
+  );
+  const { calls, failure } = await runDependabotRetrigger({
+    pulls: [retriggerDependabotPr],
+    aheadBy: [0, 1],
+    mergeErrors: [baseMoved],
+  });
+
+  assert.equal(failure, '');
+  assert.equal(calls.merge, 1);
+  assert.equal(calls.updateBranch, 1);
+});
+
+test('dependabot retrigger list matches the workflow_run trigger list', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const yaml = fs.readFileSync(
+    path.join(__dirname, '..', 'workflows', 'dependabot-auto-finish.yml'),
+    'utf8',
+  );
+  const match = yaml.match(/workflows:\s*\[([^\]]*)\]/);
+  assert.ok(match, 'dependabot-auto-finish.yml has no workflow_run workflows list');
+  const listed = match[1].split(',').map((name) => name.trim().replace(/^'|'$/g, ''));
+  assert.deepEqual(listed, finish.RETRIGGER_WORKFLOWS.dependabot);
+});

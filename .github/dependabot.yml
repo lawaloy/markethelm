@@ -1,15 +1,16 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
-# https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+# Dependabot version updates: one grouped PR per ecosystem, once a week.
+# Security updates still open as soon as an advisory is published.
+# Options: https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
 
 version: 2
 updates:
-  - package-ecosystem: 'npm' # See documentation for possible values
-    directory: '/dashboard/frontend' # Location of package manifests
+  - package-ecosystem: 'npm'
+    directory: '/dashboard/frontend'
     schedule:
-      interval: 'cron'
-      cronjob: '0 13 * * *'
+      interval: 'weekly'
+      day: 'monday'
+      time: '07:00'
+      timezone: 'America/Chicago'
     groups:
       npm-all:
         patterns:
@@ -18,8 +19,10 @@ updates:
     # ESLint tooling package: keeps its own TypeScript 6 until typescript-eslint supports 7.
     directory: '/dashboard/frontend/tools/eslint'
     schedule:
-      interval: 'cron'
-      cronjob: '0 13 * * *'
+      interval: 'weekly'
+      day: 'monday'
+      time: '07:00'
+      timezone: 'America/Chicago'
     groups:
       npm-eslint:
         patterns:
@@ -28,19 +31,15 @@ updates:
       - dependency-name: 'typescript'
         update-types: ['version-update:semver-major']
   - package-ecosystem: 'pip'
-    directory: '/'
+    # Root requirements.txt/setup.cfg and the dashboard requirements in one PR.
+    directories:
+      - '/'
+      - '/markethelm/dashboard'
     schedule:
-      interval: 'cron'
-      cronjob: '0 13 * * *'
-    groups:
-      pip-all:
-        patterns:
-          - '*'
-  - package-ecosystem: 'pip'
-    directory: '/markethelm/dashboard'
-    schedule:
-      interval: 'cron'
-      cronjob: '0 13 * * *'
+      interval: 'weekly'
+      day: 'monday'
+      time: '07:00'
+      timezone: 'America/Chicago'
     groups:
       pip-all:
         patterns:
