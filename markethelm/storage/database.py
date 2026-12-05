@@ -318,6 +318,18 @@ _MIGRATIONS = (
             "ALTER TABLE users ADD COLUMN terms_version TEXT",
         ),
     ),
+    Migration(
+        version=12,
+        name="user_onboarding",
+        statements=(
+            """CREATE TABLE user_onboarding (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    dismissed_at TEXT,
+    completed_at TEXT,
+    updated_at TEXT NOT NULL
+)""",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = _MIGRATIONS[-1].version

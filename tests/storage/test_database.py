@@ -222,7 +222,7 @@ class TestDatabaseMigrations:
             }
 
         assert migration["version"] == LATEST_SCHEMA_VERSION
-        assert migration["name"] == "terms_acceptance"
+        assert migration["name"] == "user_onboarding"
         assert migration["applied_at"]
         assert {
             "users",

@@ -104,11 +104,14 @@ def configured_rules() -> Tuple[RateLimitRule, ...]:
                 "/api/alerts/run",
                 "/api/alerts/test",
                 "/api/alerts/quotes",
+                "/api/onboarding/verify-data-source",
+                "/api/onboarding/data-source",
                 "/api/auth/password/change",
                 "/api/auth/account",
             ),
-            # DELETE covers /api/auth/account; GET quotes stay on the global bucket.
-            methods=("POST", "DELETE"),
+            # DELETE covers /api/auth/account; PUT the onboarding key save; GET quotes
+            # stay on the global bucket.
+            methods=("POST", "PUT", "DELETE"),
         ),
         RateLimitRule(
             "api-global",

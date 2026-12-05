@@ -8,6 +8,9 @@ import ForecastPreview from '../components/cards/ForecastPreview';
 import MarketPulseChart from '../components/charts/MarketPulseChart';
 import ExportButton from '../components/common/ExportButton';
 import Summary from './Summary';
+import OnboardingGuide from '../components/onboarding/OnboardingGuide';
+import { useOnboarding } from '../components/onboarding/useOnboarding';
+import { onboardingApi } from '../services/api';
 import { formatPercentage } from '../utils/formatters';
 import type { MarketOverview, StockMover } from '../types';
 
@@ -61,6 +64,24 @@ const Dashboard: React.FC<DashboardProps> = ({ refreshKey = 0 }) => {
   const isInitialMount = useRef(true);
   /** Bumped on each load / unmount so late phase-1/phase-2 responses are ignored. */
   const loadGenerationRef = useRef(0);
+  const onboarding = useOnboarding(() => void fetchDashboardData(false));
+  const reloadOnboarding = onboarding.reload;
+  const guide = onboarding.status?.show ? (
+    <OnboardingGuide
+      status={onboarding.status}
+      onStatusChange={onboarding.setStatus}
+      onReload={onboarding.reload}
+    />
+  ) : null;
+
+  const reopenGuide = async () => {
+    try {
+      const { data } = await onboardingApi.setDismissed(false);
+      onboarding.setStatus(data);
+    } catch {
+      // Leave the empty state as is.
+    }
+  };
 
   useEffect(() => {
     return () => {
@@ -75,7 +96,8 @@ const Dashboard: React.FC<DashboardProps> = ({ refreshKey = 0 }) => {
   useEffect(() => {
     if (isInitialMount.current) return;
     void fetchDashboardData(true);
-  }, [refreshKey]);
+    void reloadOnboarding();
+  }, [refreshKey, reloadOnboarding]);
 
   const fetchDashboardData = async (silent = false) => {
     const generation = ++loadGenerationRef.current;
@@ -138,8 +160,24 @@ const Dashboard: React.FC<DashboardProps> = ({ refreshKey = 0 }) => {
   }
 
   if (error) {
+    // Before the first collection the guide is the empty state; afterwards a load
+    // failure is a real error and must stay visible beside any remaining steps.
+    if (guide && !onboarding.status?.steps.first_collection.done) {
+      return <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6">{guide}</main>;
+    }
+    const canReopen = Boolean(onboarding.status?.dismissed && !onboarding.status.completed);
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {guide && <div className="mb-4">{guide}</div>}
+        {canReopen && (
+          <button
+            type="button"
+            onClick={() => void reopenGuide()}
+            className="mb-4 rounded-lg border border-teal-500 px-3 py-2 text-sm font-bold text-teal-700 hover:bg-teal-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 dark:text-teal-300"
+          >
+            Show setup guide
+          </button>
+        )}
         <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded">
           {error}
           <button
@@ -177,6 +215,8 @@ const Dashboard: React.FC<DashboardProps> = ({ refreshKey = 0 }) => {
           label="Dashboard"
         />
       </div>
+
+      {guide}
 
       <Summary embedded refreshKey={refreshKey} />
 

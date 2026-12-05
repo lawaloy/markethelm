@@ -72,6 +72,59 @@ def _quote_outcome_provenance(
 
 # Finnhub accepts the API key as this header (https://finnhub.io/docs/api/authentication).
 FINNHUB_TOKEN_HEADER = "X-Finnhub-Token"
+FINNHUB_BASE_URL = "https://finnhub.io/api/v1"
+
+
+def check_finnhub_access(api_key: str, *, timeout: float = 8.0) -> Dict[str, Any]:
+    """Make one cheap quote request to confirm the key works and Finnhub is reachable.
+
+    Returns ``{"ok", "code", "message"}``; ``code`` is one of ``ok``, ``missing_key``,
+    ``unauthorized``, ``rate_limited``, ``unreachable`` or ``unexpected_response``.
+    The key travels only in the header and never appears in the result or logs.
+    """
+    if not (api_key or "").strip():
+        return {
+            "ok": False,
+            "code": "missing_key",
+            "message": "No Finnhub API key is configured.",
+        }
+    try:
+        response = requests.get(
+            f"{FINNHUB_BASE_URL}/quote",
+            params={"symbol": "AAPL"},
+            headers={FINNHUB_TOKEN_HEADER: api_key.strip()},
+            timeout=timeout,
+        )
+    except requests.RequestException as exc:
+        logger.warning("Finnhub reachability check failed: %s", type(exc).__name__)
+        return {
+            "ok": False,
+            "code": "unreachable",
+            "message": "Could not reach Finnhub. Check your internet connection and try again.",
+        }
+    if response.status_code in (401, 403):
+        return {
+            "ok": False,
+            "code": "unauthorized",
+            "message": "Finnhub rejected the API key. Check that it was copied correctly.",
+        }
+    if response.status_code == 429:
+        return {
+            "ok": False,
+            "code": "rate_limited",
+            "message": "Finnhub's rate limit was hit. Wait a minute and try again.",
+        }
+    try:
+        payload = response.json()
+    except ValueError:
+        payload = None
+    if response.status_code != 200 or not isinstance(payload, dict) or "error" in payload:
+        return {
+            "ok": False,
+            "code": "unexpected_response",
+            "message": f"Finnhub returned an unexpected response (HTTP {response.status_code}).",
+        }
+    return {"ok": True, "code": "ok", "message": "Finnhub is reachable and the key works."}
 
 
 class RateLimiter:
@@ -174,7 +227,7 @@ class FinnhubClient:
                 "Get free API key at: https://finnhub.io/register"
             )
 
-        self.base_url = "https://finnhub.io/api/v1"
+        self.base_url = FINNHUB_BASE_URL
         self.rate_limiter = RateLimiter(calls_per_minute=60)  # Free tier limit
 
         # Profile cache: symbol -> (profile, timestamp) - avoids redundant API calls

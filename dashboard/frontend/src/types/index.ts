@@ -349,3 +349,43 @@ export interface AuthResponse {
   token_type: string;
   user: User;
 }
+
+export type OnboardingStepName = 'data_source' | 'first_collection' | 'first_watch';
+
+export interface OnboardingRefreshSnapshot {
+  is_running: boolean;
+  last_status: string | null;
+  progress: string | null;
+  error_code: string | null;
+  started_at: string | null;
+  last_refresh: string | null;
+}
+
+export interface OnboardingStatus {
+  mode: 'local' | 'account';
+  show: boolean;
+  dismissed: boolean;
+  completed: boolean;
+  current_step: OnboardingStepName | null;
+  steps: {
+    data_source: {
+      done: boolean;
+      provider: string;
+      key_configured: boolean;
+      can_configure: boolean;
+    };
+    first_collection: {
+      done: boolean;
+      latest_date: string | null;
+      needs_fetch: boolean;
+      refresh: Partial<OnboardingRefreshSnapshot>;
+    };
+    first_watch: { done: boolean; active_watches: number };
+  };
+}
+
+export interface DataSourceCheck {
+  ok: boolean;
+  code: string;
+  message: string;
+}
