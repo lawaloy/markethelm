@@ -124,6 +124,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Real-time:** WebSocket or streaming-style updates (batch/daily today).
 - **Execution:** Broker integration and automated order placement.
 
+## [0.5.0] - 2026-12-05
+
+### Changed
+
+- Repository version metadata aligned with Git tag **`v0.5.0`** / PyPI **`0.5.0`** (automated post-release sync).
+
 ## [0.4.0] - 2026-11-06
 
 ### Added
