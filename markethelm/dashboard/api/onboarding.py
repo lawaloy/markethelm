@@ -7,7 +7,6 @@ real state on every request, so the guide cannot drift from what the app has.
 
 from __future__ import annotations
 
-import hashlib
 import math
 import os
 import threading
@@ -34,6 +33,7 @@ router = APIRouter()
 
 _PROJECT_ROOT = Path(refresh_api.__file__).parent.parent.parent.parent
 # One verification per key per minute keeps repeated clicks off the provider quota.
+# Keyed by the key itself: it lives only in process memory, next to os.environ.
 _VERIFY_CACHE_SECONDS = 60
 _verify_cache: Dict[str, tuple[float, Dict[str, Any]]] = {}
 _verify_lock = threading.Lock()
@@ -212,10 +212,9 @@ async def put_data_source(
 def _verify(api_key: str) -> Dict[str, Any]:
     if not api_key:
         return check_finnhub_access(api_key)
-    digest = hashlib.sha256(api_key.encode("utf-8")).hexdigest()
     now = time.monotonic()
     with _verify_lock:
-        cached = _verify_cache.get(digest)
+        cached = _verify_cache.get(api_key)
         if cached and now - cached[0] < _VERIFY_CACHE_SECONDS:
             return cached[1]
     result = check_finnhub_access(api_key)
@@ -224,7 +223,7 @@ def _verify(api_key: str) -> Dict[str, Any]:
         with _verify_lock:
             if len(_verify_cache) > 32:
                 _verify_cache.clear()
-            _verify_cache[digest] = (now, result)
+            _verify_cache[api_key] = (now, result)
     return result
 
 
