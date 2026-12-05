@@ -105,6 +105,9 @@ jobs:
       - name: Check package
         run: twine check dist/*
 
+      - name: Verify wheel ships the dashboard and serves it
+        run: python scripts/check_wheel_dashboard.py --smoke dist/*.whl
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
