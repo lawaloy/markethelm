@@ -36,6 +36,9 @@ refresh_status = {
     "last_refresh": None,
     "last_status": "idle",
     "progress": "Idle.",
+    # Machine-readable failure reason for the onboarding flow and UI copy.
+    "error_code": None,
+    "started_at": None,
 }
 
 _refresh_process: subprocess.Popen | None = None
@@ -136,6 +139,8 @@ class RefreshStatusResponse(BaseModel):
     last_refresh: str | None
     last_status: str | None
     progress: str | None
+    error_code: str | None = None
+    started_at: str | None = None
 
 
 def run_daily_tracker():
@@ -145,6 +150,8 @@ def run_daily_tracker():
         refresh_status["is_running"] = True
         refresh_status["progress"] = "Starting markethelm..."
         refresh_status["last_status"] = "running"
+        refresh_status["error_code"] = None
+        refresh_status["started_at"] = datetime.now().isoformat()
         _refresh_cancel_event.clear()
 
         # Repo checkout: run top-level main.py. Pip install: run same CLI as console_scripts.
@@ -202,6 +209,7 @@ def run_daily_tracker():
 
             if elapsed >= max_seconds:
                 refresh_status["last_status"] = "timeout"
+                refresh_status["error_code"] = "timeout"
                 refresh_status["progress"] = "Refresh timed out. Please try again."
                 _refresh_process.terminate()
                 break
@@ -216,6 +224,7 @@ def run_daily_tracker():
 
         if _refresh_cancel_event.is_set():
             refresh_status["last_status"] = "cancelled"
+            refresh_status["error_code"] = "cancelled"
             refresh_status["progress"] = "Refresh cancelled."
             return
 
@@ -234,9 +243,13 @@ def run_daily_tracker():
                 logger.warning("Post-refresh alert check failed: %s", exc)
         else:
             refresh_status["last_status"] = "error"
-            refresh_status["progress"] = "Refresh failed. Please try again."
+            refresh_status["error_code"] = "collection_failed"
+            refresh_status["progress"] = (
+                "Refresh failed. Check the MarketHelm log files for details and try again."
+            )
     except Exception:
         refresh_status["last_status"] = "error"
+        refresh_status["error_code"] = "start_failed"
         refresh_status["progress"] = "Refresh failed. Please try again."
     finally:
         _refresh_process = None
@@ -271,6 +284,7 @@ async def trigger_refresh(background_tasks: BackgroundTasks):
 
         if not _has_refresh_credentials(project_root):
             refresh_status["last_status"] = "error"
+            refresh_status["error_code"] = "missing_api_key"
             refresh_status["progress"] = "Refresh failed. Please check your API key configuration."
             return RefreshResponse(
                 status="error",
@@ -282,6 +296,8 @@ async def trigger_refresh(background_tasks: BackgroundTasks):
         refresh_status["last_status"] = "running"
         refresh_status["progress"] = "Starting markethelm..."
         refresh_status["is_running"] = True
+        refresh_status["error_code"] = None
+        refresh_status["started_at"] = datetime.now().isoformat()
 
         # Start refresh in background
         thread = threading.Thread(target=run_daily_tracker, daemon=True)
@@ -314,6 +330,8 @@ async def get_refresh_status():
         last_refresh=refresh_status.get("last_refresh"),
         last_status=refresh_status.get("last_status"),
         progress=refresh_status.get("progress"),
+        error_code=refresh_status.get("error_code"),
+        started_at=refresh_status.get("started_at"),
     )
 
 
@@ -346,4 +364,6 @@ async def cancel_refresh():
         last_refresh=refresh_status.get("last_refresh"),
         last_status=refresh_status.get("last_status"),
         progress=refresh_status.get("progress"),
+        error_code=refresh_status.get("error_code"),
+        started_at=refresh_status.get("started_at"),
     )

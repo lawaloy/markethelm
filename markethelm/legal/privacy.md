@@ -15,6 +15,7 @@ This policy explains what {{operator_name}} ("we", "us") collects when you use t
 
 - **Account details.** Your email address, a one-way hash of your password (we never store the password itself), when you created the account, when you verified your email, and which version of these terms you accepted and when.
 - **Watches and alert settings.** The symbols, conditions, and thresholds you watch, the email recipients and webhook URLs you enter for alerts.
+- **Setup progress.** Whether you finished or skipped the first-run setup guide.
 - **Alert history.** When each alert was sent, the channel used, and whether delivery succeeded.
 - **Paper trading settings**, if you use them: simulated balances, positions, limits, and risk decisions.
 - **Technical logs.** Server logs record requests (time, path, response status, and the IP address that connected) and errors. For rate limiting we store a one-way hash of your IP address for a short window.

@@ -37,6 +37,7 @@ from markethelm.dashboard.api import (
     history,
     legal,
     market,
+    onboarding,
     paper_trading,
     projections,
     refresh,
@@ -167,6 +168,7 @@ app.include_router(history.router, prefix="/api/history", tags=["History"])
 app.include_router(alerts.router, prefix="/api/alerts", tags=["Alerts"])
 app.include_router(auth.router, prefix="/api/auth", tags=["Auth"])
 app.include_router(legal.router, prefix="/api/legal", tags=["Legal"])
+app.include_router(onboarding.router, prefix="/api/onboarding", tags=["Onboarding"])
 app.include_router(paper_trading.router, prefix="/api/paper", tags=["Paper trading"])
 
 
