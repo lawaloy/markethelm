@@ -8,7 +8,7 @@ def test_default_data_dir_uses_data_dir_env(monkeypatch, tmp_path):
     target.mkdir()
     monkeypatch.setenv("DATA_DIR", str(target))
 
-    assert data_loader._default_data_dir() == target.resolve()
+    assert data_loader.default_data_dir() == target.resolve()
 
 
 def test_default_data_dir_uses_user_config_when_installed_in_site_packages(monkeypatch, tmp_path):
@@ -34,7 +34,7 @@ def test_default_data_dir_uses_user_config_when_installed_in_site_packages(monke
         lambda: user_dir,
     )
 
-    assert data_loader._default_data_dir() == user_dir / "data"
+    assert data_loader.default_data_dir() == user_dir / "data"
 
 
 def test_default_data_dir_uses_repo_data_when_developing(monkeypatch, tmp_path):
@@ -46,4 +46,4 @@ def test_default_data_dir_uses_repo_data_when_developing(monkeypatch, tmp_path):
 
     monkeypatch.setattr(data_loader, "__file__", str(fake_module))
 
-    assert data_loader._default_data_dir() == tmp_path / "data"
+    assert data_loader.default_data_dir() == tmp_path / "data"

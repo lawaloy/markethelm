@@ -26,7 +26,7 @@ from markethelm.cli.alerts_commands import _load_env
 from markethelm.dashboard.api import alerts as alerts_api
 from markethelm.dashboard.api import refresh as refresh_api
 from markethelm.dashboard.auth import require_user_id
-from markethelm.services.api_client import check_finnhub_access
+from markethelm.services.api_client import check_finnhub_access, is_placeholder_api_key
 from markethelm.storage.database import database_enabled
 from markethelm.utils.tickers import normalize_ticker
 
@@ -97,10 +97,12 @@ class FirstWatchRequest(BaseModel):
 
 
 def _configured_key() -> str:
+    """A usable key from the environment or project .env; placeholders count as missing."""
     env_key = (os.getenv("FINNHUB_API_KEY") or "").strip()
-    if env_key:
+    if not is_placeholder_api_key(env_key):
         return env_key
-    return refresh_api._finnhub_key_from_dotenv(_PROJECT_ROOT) or ""
+    dotenv_key = refresh_api._finnhub_key_from_dotenv(_PROJECT_ROOT) or ""
+    return "" if is_placeholder_api_key(dotenv_key) else dotenv_key
 
 
 def _latest_data() -> tuple[Optional[str], bool]:

@@ -16,6 +16,8 @@ from pydantic import BaseModel
 import markethelm.alerts.alert_worker as alert_worker
 from markethelm.core.logger import get_logger
 from markethelm.dashboard.auth import require_user_id
+from markethelm.dashboard.services.data_loader import default_data_dir
+from markethelm.services.api_client import is_placeholder_api_key
 
 logger = get_logger(__name__)
 
@@ -121,10 +123,9 @@ def _finnhub_key_from_dotenv(project_root: Path) -> str | None:
 
 def _has_refresh_credentials(project_root: Path) -> bool:
     """True when a non-empty Finnhub key is available via env or project .env."""
-    env_key = (os.getenv("FINNHUB_API_KEY") or "").strip()
-    if env_key:
+    if not is_placeholder_api_key(os.getenv("FINNHUB_API_KEY")):
         return True
-    return bool(_finnhub_key_from_dotenv(project_root))
+    return not is_placeholder_api_key(_finnhub_key_from_dotenv(project_root))
 
 
 class RefreshResponse(BaseModel):
@@ -174,6 +175,9 @@ def run_daily_tracker():
         refresh_status["progress"] = "Refreshing..."
 
         env = os.environ.copy()
+        # Pip installs run the child from site-packages; pin it to the folder the
+        # dashboard reads so the first collection shows up without DATA_DIR set.
+        env.setdefault("DATA_DIR", str(default_data_dir()))
         env["STOCK_FETCH_MAX_WORKERS"] = str(_resolve_refresh_max_workers())
 
         # Parse timeout before spawn so a bad env var cannot orphan a running child

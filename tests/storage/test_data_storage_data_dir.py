@@ -3,7 +3,7 @@
 from datetime import date
 from pathlib import Path
 
-from markethelm.dashboard.services.data_loader import _default_data_dir
+from markethelm.dashboard.services.data_loader import default_data_dir
 from markethelm.storage.data_storage import DataStorage
 from markethelm.storage.projections_store import load_daily_summary, load_projections
 
@@ -52,7 +52,7 @@ def test_fetch_writes_and_dashboard_reads_the_same_data_dir(monkeypatch, tmp_pat
 
     assert saved == f"market_bars:{saved.split(':', 1)[1]}"
     assert saved.startswith("market_bars:")
-    assert _default_data_dir() == target.resolve()
+    assert default_data_dir() == target.resolve()
     assert (target / "market_bars.sqlite").is_file()
     assert list(target.glob("daily_data_*.csv")) == []
     loaded = storage.load_daily_data()
@@ -112,4 +112,4 @@ def test_summary_and_projections_write_to_data_dir(monkeypatch, tmp_path):
     assert load_daily_summary("2026-08-28", data_dir=target)["total_stocks"] == 1
     assert load_projections("2026-08-28", data_dir=target)[0]["symbol"] == "AAPL"
     assert (target / "projections_2026-08-28.md").is_file()
-    assert _default_data_dir() == target.resolve()
+    assert default_data_dir() == target.resolve()

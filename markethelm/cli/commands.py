@@ -15,7 +15,9 @@ import markethelm.cli.backtest_commands as backtest_commands
 import markethelm.cli.forecast_commands as forecast_commands
 import markethelm.workflows.market_refresh as market_refresh
 
+from ..core.environment import load_environment
 from ..core.logger import configure_logging, get_logger
+from ..services.api_client import check_finnhub_access, configured_finnhub_key
 from ..workflows.tracker import StockTrackerWorkflow
 
 logger = get_logger(__name__)
@@ -226,6 +228,29 @@ def display_results(result: dict):
     logger.info("=" * 60)
 
 
+MISSING_KEY_MESSAGE = (
+    "FINNHUB_API_KEY is missing or still a placeholder. Get a free key at "
+    "https://finnhub.io/register, then set it in your environment or .env file, or start "
+    "the dashboard with `markethelm-web` and add it in the setup guide."
+)
+
+
+def require_working_finnhub_key() -> int:
+    """Fail fast before a long collection when the key cannot work; 0 means go ahead."""
+    key = configured_finnhub_key()
+    if not key:
+        logger.error(MISSING_KEY_MESSAGE)
+        return 2
+    result = check_finnhub_access(key)
+    if result["code"] in {"unauthorized", "unreachable"}:
+        logger.error("Cannot collect market data: %s", result["message"])
+        return 2
+    if not result["ok"]:
+        # Rate limits and odd responses are retried by the fetcher itself.
+        logger.warning("Finnhub check: %s Continuing.", result["message"])
+    return 0
+
+
 def main():
     """CLI entry point for MarketHelm (see also console script `markethelm`)."""
 
@@ -272,6 +297,11 @@ def main():
     )
 
     args = parser.parse_args()
+
+    load_environment()
+    preflight = require_working_finnhub_key()
+    if preflight:
+        return preflight
 
     logger.info("=" * 60)
     logger.info("MarketHelm - Daily Data Collection")
