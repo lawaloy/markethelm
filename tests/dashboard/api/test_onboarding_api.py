@@ -72,6 +72,15 @@ def test_fresh_local_install_starts_at_data_source(client, local_env):
     assert body["steps"]["first_watch"] == {"done": False, "active_watches": 0}
 
 
+def test_placeholder_key_counts_as_not_configured(client, local_env, monkeypatch):
+    monkeypatch.setenv("FINNHUB_API_KEY", "your-api-key-here")
+
+    body = client.get("/api/onboarding").json()
+
+    assert body["current_step"] == "data_source"
+    assert body["steps"]["data_source"]["key_configured"] is False
+
+
 def test_saving_key_writes_user_env_and_verifies(client, local_env, tmp_path, monkeypatch):
     calls = []
 

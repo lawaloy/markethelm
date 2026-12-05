@@ -75,6 +75,34 @@ FINNHUB_TOKEN_HEADER = "X-Finnhub-Token"
 FINNHUB_BASE_URL = "https://finnhub.io/api/v1"
 
 
+_PLACEHOLDER_KEY_MARKERS = (
+    "your",
+    "api-key",
+    "api_key",
+    "apikey",
+    "placeholder",
+    "changeme",
+    "example",
+)
+
+
+def is_placeholder_api_key(value: Optional[str]) -> bool:
+    """True for empty keys and template values such as ``your-api-key-here``."""
+    key = (value or "").strip().strip("\"'").strip()
+    if not key:
+        return True
+    lowered = key.lower()
+    if key.startswith("<") or set(lowered) <= {"x", "*", "-", "_", "."}:
+        return True
+    return any(marker in lowered for marker in _PLACEHOLDER_KEY_MARKERS)
+
+
+def configured_finnhub_key() -> Optional[str]:
+    """The FINNHUB_API_KEY from the environment, or None when unset or a placeholder."""
+    key = (os.getenv("FINNHUB_API_KEY") or "").strip()
+    return None if is_placeholder_api_key(key) else key
+
+
 def check_finnhub_access(api_key: str, *, timeout: float = 8.0) -> Dict[str, Any]:
     """Make one cheap quote request to confirm the key works and Finnhub is reachable.
 
@@ -82,7 +110,7 @@ def check_finnhub_access(api_key: str, *, timeout: float = 8.0) -> Dict[str, Any
     ``unauthorized``, ``rate_limited``, ``unreachable`` or ``unexpected_response``.
     The key travels only in the header and never appears in the result or logs.
     """
-    if not (api_key or "").strip():
+    if is_placeholder_api_key(api_key):
         return {
             "ok": False,
             "code": "missing_key",
