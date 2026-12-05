@@ -5,6 +5,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 import requests
 
+from markethelm.alerts.notifiers.email_delivery import ALERT_DISCLAIMER
 from markethelm.alerts.notifiers.webhook_notifier import WebhookNotifier
 
 
@@ -125,7 +126,8 @@ def test_build_payload_discord_format() -> None:
             "**MarketHelm alert (test):** Drop\n"
             "**Symbols:** AAPL\n"
             "**Condition:** price_threshold\n"
-            "**Time (UTC):** 2026-05-21T12:00:00"
+            "**Time (UTC):** 2026-05-21T12:00:00\n"
+            f"_{ALERT_DISCLAIMER}_"
         )
     }
 
@@ -144,7 +146,8 @@ def test_build_payload_odd_fields_use_safe_fallbacks() -> None:
         "**MarketHelm alert:** rule-42\n"
         "**Symbols:** (none)\n"
         "**Condition:** price_threshold\n"
-        "**Time (UTC):** 2026-05-21T12:00:00"
+        "**Time (UTC):** 2026-05-21T12:00:00\n"
+        f"_{ALERT_DISCLAIMER}_"
     )
 
     json_notifier = WebhookNotifier("https://example.com/hook", payload_format="json")

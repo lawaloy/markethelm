@@ -16,7 +16,7 @@ import markethelm.storage.database as database
 
 from ...core.logger import get_logger
 from .delivery_retry import DeliveryAttempt, deliver_with_retry, is_retriable_http_status
-from .email_delivery import format_history_sources
+from .email_delivery import ALERT_DISCLAIMER, format_history_sources
 
 logger = get_logger(__name__)
 
@@ -201,7 +201,8 @@ class WebhookNotifier:
                 f"**Symbols:** {symbols}\n"
                 f"**Condition:** {condition}\n"
                 f"{history_line}"
-                f"**Time (UTC):** {timestamp}"
+                f"**Time (UTC):** {timestamp}\n"
+                f"_{ALERT_DISCLAIMER}_"
             )
         history_line = f"*RSI history:* {history}\n" if history else ""
         return (
@@ -209,7 +210,8 @@ class WebhookNotifier:
             f"*Symbols:* {symbols}\n"
             f"*Condition:* {condition}\n"
             f"{history_line}"
-            f"*Time (UTC):* {timestamp}"
+            f"*Time (UTC):* {timestamp}\n"
+            f"_{ALERT_DISCLAIMER}_"
         )
 
     def build_payload(self, event: Dict[str, Any]) -> Dict[str, Any]:

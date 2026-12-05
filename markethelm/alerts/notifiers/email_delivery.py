@@ -171,6 +171,13 @@ def _format_symbols(raw: Any) -> str:
     return ", ".join(parts) or "(none)"
 
 
+# Keep in sync with dashboard/frontend/src/utils/disclaimer.ts and README.md.
+ALERT_DISCLAIMER = (
+    "Not investment advice. MarketHelm alerts are informational, may use delayed or "
+    "incomplete data, and can be wrong. Do your own research before you trade."
+)
+
+
 def format_history_sources(event: Dict[str, Any]) -> str:
     """``AAPL: saved daily bars, MSFT: provider daily candles`` or '' when absent."""
     raw = event.get("history_sources")
@@ -202,6 +209,8 @@ def format_alert_email(event: Dict[str, Any]) -> tuple[str, str]:
     lines.extend(
         [
             f"Time (UTC): {_sanitize_header_text(event.get('timestamp', ''))}",
+            "",
+            ALERT_DISCLAIMER,
             "",
             "— MarketHelm",
         ]

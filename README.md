@@ -163,6 +163,12 @@ an HTML report as workflow artifacts.
 | Capabilities, evidence, and roadmap  | [Project status](https://github.com/lawaloy/markethelm/blob/main/docs/PROJECT_STATUS.md) |
 | Development and pull requests        | [Contributing](https://github.com/lawaloy/markethelm/blob/main/CONTRIBUTING.md)          |
 
+## Disclaimer
+
+MarketHelm is for information and education only and is not investment advice.
+Projections, price targets, and alerts are estimates that can be wrong, and
+market data may be delayed or incomplete. Do your own research before you trade.
+
 ## License
 
 [MIT](https://github.com/lawaloy/markethelm/blob/main/LICENSE).
