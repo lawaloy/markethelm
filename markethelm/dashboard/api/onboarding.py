@@ -37,6 +37,8 @@ _PROJECT_ROOT = Path(refresh_api.__file__).parent.parent.parent.parent
 _VERIFY_CACHE_SECONDS = 60
 _verify_cache: Dict[str, tuple[float, Dict[str, Any]]] = {}
 _verify_lock = threading.Lock()
+# Keys Finnhub refused, so the guide keeps the key form open until one works.
+_rejected_keys: set[str] = set()
 MAX_API_KEY_LENGTH = 128
 
 
@@ -44,6 +46,8 @@ class DataSourceStep(BaseModel):
     done: bool
     provider: str = "finnhub"
     key_configured: bool
+    # The configured key was refused by the provider at its last check.
+    key_rejected: bool = False
     # Only local single-user installs may save a key from the browser; hosted keys
     # are operator secrets set in the server environment.
     can_configure: bool
@@ -126,15 +130,19 @@ def _refresh_snapshot() -> Dict[str, Any]:
 
 
 def build_status(user_id: Optional[str]) -> OnboardingStatus:
-    key_configured = bool(_configured_key())
+    key = _configured_key()
+    key_configured = bool(key)
+    with _verify_lock:
+        key_rejected = key_configured and key in _rejected_keys
     latest_date, needs_fetch = _latest_data()
     active_watches = alerts_api.active_watch_count(user_id)
 
     steps = OnboardingSteps(
         data_source=DataSourceStep(
             # Saved data means a source worked before, even if the key moved since.
-            done=key_configured or latest_date is not None,
+            done=(key_configured and not key_rejected) or latest_date is not None,
             key_configured=key_configured,
+            key_rejected=key_rejected,
             can_configure=not database_enabled(),
         ),
         first_collection=CollectionStep(
@@ -218,6 +226,13 @@ def _verify(api_key: str) -> Dict[str, Any]:
         if cached and now - cached[0] < _VERIFY_CACHE_SECONDS:
             return cached[1]
     result = check_finnhub_access(api_key)
+    with _verify_lock:
+        if result["code"] == "unauthorized":
+            if len(_rejected_keys) > 32:
+                _rejected_keys.clear()
+            _rejected_keys.add(api_key)
+        elif result["ok"]:
+            _rejected_keys.discard(api_key)
     # Never cache network blips; a retry should actually retry.
     if result["code"] != "unreachable":
         with _verify_lock:

@@ -24,7 +24,13 @@ function status(overrides: Partial<OnboardingStatus> = {}, steps: Record<string,
     completed: false,
     current_step: 'data_source',
     steps: {
-      data_source: { done: false, provider: 'finnhub', key_configured: false, can_configure: true },
+      data_source: {
+        done: false,
+        provider: 'finnhub',
+        key_configured: false,
+        key_rejected: false,
+        can_configure: true,
+      },
       first_collection: {
         done: false,
         latest_date: null,
@@ -70,6 +76,26 @@ describe('OnboardingGuide', () => {
     expect(onReload).toHaveBeenCalled();
   });
 
+  it('keeps the key form open after Finnhub rejects the saved key', () => {
+    renderGuide(
+      status(
+        {},
+        {
+          data_source: {
+            done: false,
+            provider: 'finnhub',
+            key_configured: true,
+            key_rejected: true,
+            can_configure: true,
+          },
+        },
+      ),
+    );
+    expect(screen.getByText(/Finnhub rejected the saved key/)).toBeTruthy();
+    expect(screen.getByLabelText('Finnhub API key')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Check connection' })).toBeNull();
+  });
+
   it('tells hosted users the operator manages the key', () => {
     renderGuide(
       status(
@@ -79,6 +105,7 @@ describe('OnboardingGuide', () => {
             done: false,
             provider: 'finnhub',
             key_configured: false,
+            key_rejected: false,
             can_configure: false,
           },
         },
@@ -91,7 +118,13 @@ describe('OnboardingGuide', () => {
   it('starts the first collection and shows progress and errors', async () => {
     apiMocks.startCollection.mockResolvedValueOnce({ data: { status: 'started', message: '' } });
     const keyReady = {
-      data_source: { done: true, provider: 'finnhub', key_configured: true, can_configure: true },
+      data_source: {
+        done: true,
+        provider: 'finnhub',
+        key_configured: true,
+        key_rejected: false,
+        can_configure: true,
+      },
     };
     const { onReload } = renderGuide(status({ current_step: 'first_collection' }, keyReady));
     fireEvent.click(screen.getByRole('button', { name: 'Collect market data' }));
@@ -146,6 +179,7 @@ describe('OnboardingGuide', () => {
             done: true,
             provider: 'finnhub',
             key_configured: true,
+            key_rejected: false,
             can_configure: true,
           },
           first_collection: {

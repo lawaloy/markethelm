@@ -41,6 +41,7 @@ def local_env(tmp_path: Path, monkeypatch):
     loader = _Loader()
     monkeypatch.setattr(onboarding_api.data_loader, "get_data_loader", lambda: loader)
     monkeypatch.setattr(onboarding_api, "_verify_cache", {})
+    monkeypatch.setattr(onboarding_api, "_rejected_keys", set())
     monkeypatch.setattr(
         refresh_api,
         "refresh_status",
@@ -66,6 +67,7 @@ def test_fresh_local_install_starts_at_data_source(client, local_env):
         "done": False,
         "provider": "finnhub",
         "key_configured": False,
+        "key_rejected": False,
         "can_configure": True,
     }
     assert body["steps"]["first_collection"]["done"] is False
@@ -288,3 +290,26 @@ def test_refresh_without_key_reports_missing_api_key(client, local_env, monkeypa
     assert status["error_code"] == "missing_api_key"
     refresh = client.get("/api/onboarding").json()["steps"]["first_collection"]["refresh"]
     assert refresh["error_code"] == "missing_api_key"
+
+
+def test_rejected_key_keeps_data_source_step_open_until_a_key_works(client, local_env, monkeypatch):
+    results = iter(
+        [
+            {"ok": False, "code": "unauthorized", "message": "Finnhub rejected the API key."},
+            {"ok": True, "code": "ok", "message": "Finnhub is reachable and the key works."},
+        ]
+    )
+    monkeypatch.setattr(onboarding_api, "check_finnhub_access", lambda *_a, **_k: next(results))
+
+    rejected = client.put("/api/onboarding/data-source", json={"api_key": "typo1"})
+    assert rejected.json()["ok"] is False
+    body = client.get("/api/onboarding").json()
+    assert body["current_step"] == "data_source"
+    assert body["steps"]["data_source"]["key_configured"] is True
+    assert body["steps"]["data_source"]["key_rejected"] is True
+
+    accepted = client.put("/api/onboarding/data-source", json={"api_key": "good1"})
+    assert accepted.json()["ok"] is True
+    body = client.get("/api/onboarding").json()
+    assert body["current_step"] == "first_collection"
+    assert body["steps"]["data_source"]["key_rejected"] is False
