@@ -67,7 +67,7 @@ outcome recovery from another verified source is not implemented here.
 ## Reports and commands
 
 ```bash
-markethelm forecasts report --output data/forward-forecast-report.json
+markethelm forecasts report --output forward-forecast-report.json
 markethelm forecasts report --data-dir data --days 365
 markethelm forecasts score --data-dir data
 ```
@@ -94,7 +94,8 @@ both sides and weight origin sessions equally, while individual forecast metrics
 also show sample-weighted values. Direction references do not claim price targets.
 
 The scheduled evidence workflow archives `forward-forecast-report.json` alongside
-the cumulative database. Qualified observed captures include `forward.json` and
+the cumulative database, with checksums in `evidence-manifest.json` (see
+[projection evidence archive](DEPLOYMENT.md#projection-evidence-archive)). Qualified observed captures include `forward.json` and
 its SHA-256 in the manifest, using the same private database snapshot. Prospective
 readiness is independent of the older retrospective qualification gate.
 

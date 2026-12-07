@@ -17,6 +17,7 @@ import AlertsSettings from './pages/AlertsSettings';
 import SignIn from './pages/SignIn';
 import AccountRecovery from './pages/AccountRecovery';
 import AccountSettings from './pages/AccountSettings';
+import LegalPage from './pages/LegalPage';
 import api, { alertsApi } from './services/api';
 
 function App() {
@@ -166,6 +167,8 @@ function App() {
                 <Route path="/historical" element={<HistoricalTrends refreshKey={refreshKey} />} />
                 <Route path="/summary" element={<Navigate to="/#market-brief" replace />} />
                 <Route path="/sign-in" element={<SignIn />} />
+                <Route path="/terms" element={<LegalPage kind="terms" />} />
+                <Route path="/privacy" element={<LegalPage kind="privacy" />} />
                 <Route path="/forgot-password" element={<AccountRecovery mode="forgot" />} />
                 <Route path="/reset-password" element={<AccountRecovery mode="reset" />} />
                 <Route path="/verify-email" element={<AccountRecovery mode="verify" />} />

@@ -22,6 +22,9 @@ jobs:
     name: Curl + Playwright
     # Match the Ubuntu releases supported by the locked Playwright version.
     runs-on: ubuntu-24.04
+    env:
+      # Seed and the API must share a folder; the default is ~/.markethelm/data.
+      DATA_DIR: ${{ github.workspace }}/data
     steps:
       - uses: actions/checkout@v4
 

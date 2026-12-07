@@ -18,7 +18,7 @@ test.describe('MarketHelm smoke', () => {
       .or(page.locator('text=No data yet'));
     await expect(errorBanner).toHaveCount(0, { timeout: 20_000 });
 
-    await expect(page.getByRole('navigation')).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Primary navigation' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Dashboard' })).toBeVisible();
 
     await page.screenshot({

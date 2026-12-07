@@ -45,7 +45,7 @@ def test_me_rejects_oversized_bearer_before_hmac(client, multi_user_env, monkeyp
 def test_me_accepts_normal_token(client, multi_user_env):
     registered = client.post(
         "/api/auth/register",
-        json={"email": "token-ok@example.com", "password": "password123"},
+        json={"accept_terms": True, "email": "token-ok@example.com", "password": "password123"},
     )
     assert registered.status_code == 200
     token = registered.json()["access_token"]

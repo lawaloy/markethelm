@@ -3,6 +3,7 @@ import axios from 'axios';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { fieldClass } from '../components/alerts/alertsUtils';
 import { useAuth } from '../contexts/AuthContext';
+import { legalApi } from '../services/api';
 import { SIGN_UP_ACKNOWLEDGEMENT } from '../utils/disclaimer';
 
 type AuthMode = 'sign-in' | 'sign-up';
@@ -28,6 +29,8 @@ const SignIn: React.FC = () => {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [termsVersion, setTermsVersion] = useState<string | undefined>(undefined);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -36,6 +39,23 @@ const SignIn: React.FC = () => {
       mountedRef.current = false;
     };
   }, []);
+
+  // Record the exact document version shown; the server rejects a stale one with 409.
+  useEffect(() => {
+    if (mode !== 'sign-up' || termsVersion) return;
+    let active = true;
+    legalApi
+      .getIndex()
+      .then(({ data }) => {
+        if (active) setTermsVersion(data.version);
+      })
+      .catch(() => {
+        // The server records its current version when none is sent.
+      });
+    return () => {
+      active = false;
+    };
+  }, [mode, termsVersion]);
 
   const returnTo = safeReturnPath(searchParams.get('return'));
 
@@ -47,12 +67,20 @@ const SignIn: React.FC = () => {
       if (mode === 'sign-in') {
         await login(email.trim(), password);
       } else {
-        await register(email.trim(), password);
+        if (!acceptedTerms) {
+          setError('Accept the Terms of Service and Privacy Policy to create an account.');
+          return;
+        }
+        await register(email.trim(), password, termsVersion);
       }
       if (!mountedRef.current) return;
       navigate(returnTo, { replace: true });
     } catch (err) {
       if (!mountedRef.current) return;
+      if (axios.isAxiosError(err) && err.response?.status === 409) {
+        // The documents changed since this form loaded; fetch the new version.
+        setTermsVersion(undefined);
+      }
       const detail =
         axios.isAxiosError(err) && (err.response?.data as { detail?: string } | undefined)?.detail;
       setError(typeof detail === 'string' ? detail : 'Authentication failed. Please try again.');
@@ -190,9 +218,41 @@ const SignIn: React.FC = () => {
           )}
 
           {mode === 'sign-up' && (
-            <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
-              {SIGN_UP_ACKNOWLEDGEMENT}
-            </p>
+            <>
+              <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
+                {SIGN_UP_ACKNOWLEDGEMENT}
+              </p>
+              <label className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-300">
+                <input
+                  type="checkbox"
+                  required
+                  checked={acceptedTerms}
+                  onChange={(event) => setAcceptedTerms(event.target.checked)}
+                  className="mt-1 h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                />
+                <span>
+                  I agree to the{' '}
+                  <Link
+                    to="/terms"
+                    target="_blank"
+                    rel="noopener"
+                    className="font-semibold text-teal-700 hover:underline dark:text-teal-300"
+                  >
+                    Terms of Service
+                  </Link>{' '}
+                  and{' '}
+                  <Link
+                    to="/privacy"
+                    target="_blank"
+                    rel="noopener"
+                    className="font-semibold text-teal-700 hover:underline dark:text-teal-300"
+                  >
+                    Privacy Policy
+                  </Link>
+                  .
+                </span>
+              </label>
+            </>
           )}
 
           <button type="submit" disabled={submitting} className="alerts-cta w-full">

@@ -419,7 +419,7 @@ def _bootstrap_loopback_credentials(client: ApiClient) -> list[tuple[str, str]]:
         client.json(
             "POST",
             "/api/auth/register",
-            payload={"email": email, "password": tenant_password},
+            payload={"accept_terms": True, "email": email, "password": tenant_password},
         )
     return credentials
 

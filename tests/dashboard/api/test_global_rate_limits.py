@@ -56,7 +56,7 @@ def test_global_rate_limit_blocks_further_api_calls_including_auth(client):
 
     register = client.post(
         "/api/auth/register",
-        json={"email": "global@example.com", "password": "password123"},
+        json={"accept_terms": True, "email": "global@example.com", "password": "password123"},
     )
     assert register.status_code == 429
     assert get_user_by_email("global@example.com") is None

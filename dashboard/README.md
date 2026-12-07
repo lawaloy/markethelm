@@ -202,9 +202,10 @@ The complete required checks and development workflow are documented in
 <details>
 <summary><b>Configuration and behavior</b></summary>
 
-- `DATA_DIR` selects the market-data directory. A source checkout defaults to
-  the repository's `data/`; an installed wheel defaults to the user data directory.
-- `HOST`, `PORT`, and `UVICORN_RELOAD` control `markethelm-web`.
+- `DATA_DIR` selects the market-data directory. The CLI and dashboard default to
+  `~/.markethelm/data`.
+- `markethelm-web --host`, `--port`, and `--reload` override `HOST`, `PORT`, and
+  `UVICORN_RELOAD`; `markethelm-web --help` lists them.
 - `CORS_ORIGINS` configures allowed browser origins.
 - `VITE_DEV_PORT` and `VITE_DEV_API_TARGET` affect only the Vite development server.
 - Database, authentication, email, proxy, rate-limit, and alert-worker variables

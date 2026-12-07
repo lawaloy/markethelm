@@ -34,7 +34,7 @@ def client(tmp_path, monkeypatch):
 def test_login_rate_limit_blocks_further_guesses_including_the_password(client):
     registered = client.post(
         "/api/auth/register",
-        json={"email": "login-limit@example.com", "password": "password123"},
+        json={"accept_terms": True, "email": "login-limit@example.com", "password": "password123"},
     )
     assert registered.status_code == 200
 
@@ -58,13 +58,13 @@ def test_login_rate_limit_blocks_further_guesses_including_the_password(client):
 def test_register_rate_limit_blocks_a_second_account(client):
     first = client.post(
         "/api/auth/register",
-        json={"email": "reg-one@example.com", "password": "password123"},
+        json={"accept_terms": True, "email": "reg-one@example.com", "password": "password123"},
     )
     assert first.status_code == 200
 
     second = client.post(
         "/api/auth/register",
-        json={"email": "reg-two@example.com", "password": "password123"},
+        json={"accept_terms": True, "email": "reg-two@example.com", "password": "password123"},
     )
     assert second.status_code == 429
     assert second.json() == {"detail": "Too many requests."}

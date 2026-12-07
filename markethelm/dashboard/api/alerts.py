@@ -495,6 +495,22 @@ async def post_symbol_quotes(
     return SymbolQuotesResponse(prices=prices, quote_meta=_quote_meta(prices))
 
 
+def active_watch_count(user_id: Optional[str]) -> int:
+    """Enabled watches for this account (hosted) or the local alerts config (file mode)."""
+    path = user_alerts_config_path()
+    if database_enabled():
+        if not user_id:
+            return 0
+        _, raw = load_user_alerts_config(user_id)
+        alerts = alert_rows(raw) if raw else []
+    elif path.exists():
+        _, raw = load_alerts_config(path)
+        alerts = (polish_alerts_config(raw).get("alerts") or []) if raw else []
+    else:
+        return 0
+    return sum(1 for alert in alerts if isinstance(alert, dict) and alert.get("enabled"))
+
+
 @router.get("/status", response_model=AlertsStatusResponse)
 async def get_alerts_status(
     user_id: Optional[str] = Depends(require_user_id),
@@ -518,22 +534,7 @@ async def get_alerts_status(
     except (ValueError, Exception):
         pass
 
-    path = user_alerts_config_path()
-    if database_enabled():
-        if user_id:
-            _, raw = load_user_alerts_config(user_id)
-            if raw:
-                alerts = alert_rows(raw)
-                active_watches = sum(
-                    1 for alert in alerts if isinstance(alert, dict) and alert.get("enabled")
-                )
-    elif path.exists():
-        _, raw = load_alerts_config(path)
-        if raw:
-            alerts = polish_alerts_config(raw).get("alerts") or []
-            active_watches = sum(
-                1 for alert in alerts if isinstance(alert, dict) and alert.get("enabled")
-            )
+    active_watches = active_watch_count(user_id)
 
     try:
         if database_enabled() and user_id:

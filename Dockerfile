@@ -2,7 +2,8 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PATH="/home/app/.local/bin:${PATH}"
+    PATH="/home/app/.local/bin:${PATH}" \
+    DATA_DIR=/app/data
 
 WORKDIR /app
 
@@ -26,6 +27,7 @@ RUN pip install --no-cache-dir .
 
 # Create a non-root user and fix permissions
 RUN addgroup --system app && adduser --system --ingroup app app \
+    && mkdir -p /app/data \
     && chown -R app:app /app
 
 USER app

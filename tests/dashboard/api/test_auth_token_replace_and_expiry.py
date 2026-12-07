@@ -41,7 +41,7 @@ def capture_tokens(monkeypatch):
 def _register(client, email="lifecycle@example.com"):
     registered = client.post(
         "/api/auth/register",
-        json={"email": email, "password": "password123"},
+        json={"accept_terms": True, "email": email, "password": "password123"},
     )
     assert registered.status_code == 200
     return registered

@@ -347,7 +347,7 @@ error, direction accuracy, target-band coverage, and confidence calibration by
 confidence and recommendation cohort:
 
 ```bash
-markethelm backtest --data-dir data --days 365 --output data/backtest.json
+markethelm backtest --days 365 --output backtest.json
 ```
 
 The dashboard and **`GET /api/history/accuracy`** use the same evaluator and show

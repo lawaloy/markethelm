@@ -9,7 +9,7 @@ MarketHelm is a stock market monitoring CLI + web dashboard. The repo has two ma
 - **Python backend** (FastAPI, CLI): root `src/`, `markethelm/dashboard/`, `main.py`
 - **React/TypeScript frontend**: `dashboard/frontend/`
 
-No external database is required in local mode — quotes, projections, and summaries are stored in `DATA_DIR/market_bars.sqlite` (default `data/`).
+No external database is required in local mode — quotes, projections, and summaries are stored in `DATA_DIR/market_bars.sqlite` (default `~/.markethelm/data`).
 
 ### Running services
 

@@ -44,7 +44,7 @@ def client(tmp_path, monkeypatch):
 def _register(client, email="expensive@example.com"):
     response = client.post(
         "/api/auth/register",
-        json={"email": email, "password": "password123"},
+        json={"accept_terms": True, "email": email, "password": "password123"},
     )
     assert response.status_code == 200
     return response.json()

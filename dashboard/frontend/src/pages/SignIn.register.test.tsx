@@ -19,6 +19,14 @@ vi.mock('../contexts/AuthContext', () => ({
   useAuth: () => authMocks.useAuthImpl(),
 }));
 
+const legalMocks = vi.hoisted(() => ({
+  getIndex: vi.fn(),
+}));
+
+vi.mock('../services/api', () => ({
+  legalApi: { getIndex: legalMocks.getIndex },
+}));
+
 function LocationProbe() {
   const location = useLocation();
   return <span data-testid="location">{location.pathname + location.search}</span>;
@@ -34,6 +42,9 @@ describe('SignIn registration and recovery entry', () => {
     });
     authMocks.login.mockResolvedValue(undefined);
     authMocks.register.mockResolvedValue(undefined);
+    legalMocks.getIndex.mockResolvedValue({
+      data: { version: 'terms-v1', documents: ['terms', 'privacy'] },
+    });
   });
 
   afterEach(() => {
@@ -83,13 +94,41 @@ describe('SignIn registration and recovery entry', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sign up' }));
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'user@example.com' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password123' } });
+    await waitFor(() => expect(legalMocks.getIndex).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to the Terms of Service/ }));
     fireEvent.submit(screen.getByRole('form', { name: 'Authentication form' }));
 
     await waitFor(() => {
       expect(screen.getByText('An account with this email already exists.')).toBeTruthy();
     });
-    expect(authMocks.register).toHaveBeenCalledWith('user@example.com', 'password123');
+    expect(authMocks.register).toHaveBeenCalledWith('user@example.com', 'password123', 'terms-v1');
     expect(authMocks.login).not.toHaveBeenCalled();
     expect(screen.getByTestId('location').textContent).toBe('/sign-in?return=%2Falerts');
+  });
+
+  it('requires accepting the terms before registering and links both documents', async () => {
+    render(
+      <MemoryRouter initialEntries={['/sign-in']}>
+        <SignIn />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign up' }));
+    expect(screen.getByRole('link', { name: 'Terms of Service' }).getAttribute('href')).toBe(
+      '/terms',
+    );
+    expect(screen.getByRole('link', { name: 'Privacy Policy' }).getAttribute('href')).toBe(
+      '/privacy',
+    );
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'user@example.com' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password123' } });
+    fireEvent.submit(screen.getByRole('form', { name: 'Authentication form' }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Accept the Terms of Service and Privacy Policy to create an account.'),
+      ).toBeTruthy();
+    });
+    expect(authMocks.register).not.toHaveBeenCalled();
   });
 });

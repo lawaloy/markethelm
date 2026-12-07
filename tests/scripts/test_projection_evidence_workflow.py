@@ -40,7 +40,7 @@ def test_projection_evidence_runs_weekdays_after_xnys_close() -> None:
     assert "if: github.ref_name == github.event.repository.default_branch" in workflow
     assert "TZ: America/New_York" in workflow
     assert "scripts/projection_collection_day.py" in workflow
-    assert workflow.count("steps.collection-day.outputs.run == 'true'") == 9
+    assert workflow.count("steps.collection-day.outputs.run == 'true'") == 13
 
 
 def test_projection_evidence_restores_latest_unexpired_successful_archive() -> None:
@@ -74,6 +74,7 @@ def test_projection_evidence_preserves_progress_and_qualified_capture() -> None:
     assert "scripts/projection_baseline.py validate" in workflow
     assert "markethelm forecasts report" in workflow
     assert "data/forward-forecast-report.json" in workflow
+    assert "data/evidence-manifest.json" in workflow
     assert "name: projection-observed-baseline-${{ github.run_id }}" in workflow
     assert workflow.count("retention-days: 90") == 2
 
@@ -213,3 +214,55 @@ def test_print_qualified_reads_assessment_bool(tmp_path: Path) -> None:
     assert module.print_qualified(path) == 0
     path.write_text('{"qualified": "yes"}\n', encoding="utf-8")
     assert module.print_qualified(path) == 2
+
+
+def _steps() -> dict:
+    parsed = yaml.safe_load(_workflow())
+    steps = parsed["jobs"]["run-daily-tracker"]["steps"]
+    return {step["name"]: step for step in steps}
+
+
+def test_projection_evidence_defaults_to_artifacts_and_uses_store_when_configured() -> None:
+    """No bucket configured -> unchanged artifact behavior; a bucket -> durable store."""
+    parsed = yaml.safe_load(_workflow())
+    env = parsed["jobs"]["run-daily-tracker"]["env"]
+    assert env["DATA_DIR"] == "data"
+    assert env["MARKETHELM_EVIDENCE_BUCKET"] == "${{ vars.MARKETHELM_EVIDENCE_BUCKET }}"
+    steps = _steps()
+
+    assert "evidence_archive.py backend" in steps["Select evidence store"]["run"]
+    find = steps["Find latest projection evidence archive"]["if"]
+    assert "steps.evidence-store.outputs.backend == 'artifact'" in find
+    assert "steps.store-restore.outputs.restored == 'false'" in find
+
+    restore = steps["Restore projection evidence from the evidence store"]
+    assert "steps.evidence-store.outputs.backend != 'artifact'" in restore["if"]
+    assert "--github-output" in restore["run"]
+    publish = steps["Publish projection evidence to the evidence store"]
+    assert "steps.evidence-store.outputs.backend != 'artifact'" in publish["if"]
+    assert "evidence_archive.py publish" in publish["run"]
+    # The first snapshot in an empty store starts its own chain.
+    manifest_step = steps["Write evidence manifest"]
+    assert manifest_step["env"]["STORE_RESTORED"] == "${{ steps.store-restore.outputs.restored }}"
+    assert "--root" in manifest_step["run"]
+    # Credentials only reach the two steps that talk to the store.
+    for step in (restore, publish):
+        assert step["env"]["AWS_ACCESS_KEY_ID"].startswith("${{ secrets.")
+    credentialed = [name for name, step in steps.items() if "AWS_ACCESS_KEY_ID" in str(step)]
+    assert sorted(credentialed) == sorted([restore["name"], publish["name"]])
+
+
+def test_projection_evidence_steps_run_in_integrity_order() -> None:
+    names = list(_steps())
+    order = [
+        "Select evidence store",
+        "Restore projection evidence from the evidence store",
+        "Find latest projection evidence archive",
+        "Restore projection evidence archive",
+        "Verify restored evidence checksums",
+        "Run markethelm",
+        "Write evidence manifest",
+        "Preserve cumulative projection evidence",
+        "Publish projection evidence to the evidence store",
+    ]
+    assert [name for name in names if name in order] == order

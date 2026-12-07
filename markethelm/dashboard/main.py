@@ -12,7 +12,7 @@ import math
 import os
 import threading
 from contextlib import asynccontextmanager
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import List, Optional
 
 import uvicorn
@@ -31,11 +31,14 @@ import markethelm.storage.health as storage_health
 import markethelm.storage.market_refresh as market_refresh_store
 from markethelm.core.logger import get_logger
 from markethelm.core.market_refresh import MarketRefreshSettings, market_refresh_enabled
+from markethelm.core.paths import warn_about_legacy_cwd_data
 from markethelm.dashboard.api import (
     alerts,
     auth,
     history,
+    legal,
     market,
+    onboarding,
     paper_trading,
     projections,
     refresh,
@@ -81,6 +84,7 @@ async def lifespan(_app: FastAPI):
         storage_database.init_database()
     except Exception as exc:
         logger.warning("Database init skipped: %s", exc)
+    warn_about_legacy_cwd_data()
     threading.Thread(target=_startup_alert_check, daemon=True).start()
     yield
 
@@ -165,6 +169,8 @@ app.include_router(refresh.router, prefix="/api", tags=["Refresh"])
 app.include_router(history.router, prefix="/api/history", tags=["History"])
 app.include_router(alerts.router, prefix="/api/alerts", tags=["Alerts"])
 app.include_router(auth.router, prefix="/api/auth", tags=["Auth"])
+app.include_router(legal.router, prefix="/api/legal", tags=["Legal"])
+app.include_router(onboarding.router, prefix="/api/onboarding", tags=["Onboarding"])
 app.include_router(paper_trading.router, prefix="/api/paper", tags=["Paper trading"])
 
 
@@ -268,8 +274,17 @@ _INDEX = _STATIC_DIR / "index.html"
 _ASSETS_DIR = _STATIC_DIR / "assets"
 
 
+def _top_level_static_file(path: str) -> Path | None:
+    """A file Vite copied from public/ to the bundle root, such as favicon.svg."""
+    name = path.lstrip("/")
+    if not name or "/" in name or "\\" in name or name.startswith("."):
+        return None
+    candidate = _INDEX.parent / name
+    return candidate if candidate.is_file() else None
+
+
 class SpaFallbackMiddleware(BaseHTTPMiddleware):
-    """Return index.html for unknown GET routes so React Router deep links work."""
+    """Serve bundle-root files, and index.html for unknown GET routes so deep links work."""
 
     async def dispatch(self, request: Request, call_next) -> Response:
         response = await call_next(request)
@@ -277,6 +292,13 @@ class SpaFallbackMiddleware(BaseHTTPMiddleware):
             return response
         path = request.url.path
         if path.startswith("/api/") or path.startswith("/assets/"):
+            return response
+        static_file = _top_level_static_file(path)
+        if static_file is not None:
+            return FileResponse(static_file)
+        last = PurePosixPath(path)
+        if last.suffix or last.name.startswith("."):
+            # A missing file must stay a 404, not an HTML page under a .svg/.json URL.
             return response
         accept = request.headers.get("accept", "*/*")
         wants_html = path == "/" or "text/html" in accept or "*/*" in accept

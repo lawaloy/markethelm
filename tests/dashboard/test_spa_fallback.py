@@ -93,3 +93,55 @@ def test_spa_fallback_returns_original_404_when_index_missing(tmp_path: Path) ->
 
     assert response.status_code == 404
     assert response.text == "missing"
+
+
+def test_spa_fallback_serves_bundle_root_files(tmp_path: Path) -> None:
+    """Vite copies public/ (favicon, symbol catalog) to the bundle root, beside index.html."""
+    index = tmp_path / "index.html"
+    index.write_text("<html>spa</html>", encoding="utf-8")
+    (tmp_path / "favicon.svg").write_text("<svg/>", encoding="utf-8")
+    (tmp_path / "symbols-catalog.json").write_text('{"symbols": []}', encoding="utf-8")
+    app = _make_app()
+
+    with patch("markethelm.dashboard.main._INDEX", index):
+        app.add_middleware(SpaFallbackMiddleware)
+        client = TestClient(app)
+        icon = client.get("/favicon.svg")
+        catalog = client.get("/symbols-catalog.json")
+
+    assert icon.status_code == 200
+    assert icon.text == "<svg/>"
+    assert icon.headers["content-type"].startswith("image/svg+xml")
+    assert catalog.status_code == 200
+    assert catalog.json() == {"symbols": []}
+
+
+def test_spa_fallback_keeps_404_for_missing_asset_like_paths(tmp_path: Path) -> None:
+    index = tmp_path / "index.html"
+    index.write_text("<html>spa</html>", encoding="utf-8")
+    (tmp_path / ".env").write_text("SECRET=1", encoding="utf-8")
+    nested = tmp_path / "nested"
+    nested.mkdir()
+    (nested / "file.txt").write_text("nested", encoding="utf-8")
+    app = _make_app()
+
+    with patch("markethelm.dashboard.main._INDEX", index):
+        app.add_middleware(SpaFallbackMiddleware)
+        client = TestClient(app)
+        responses = [
+            client.get(path, headers={"Accept": "*/*"})
+            for path in ("/vite.svg", "/robots.txt", "/.env", "/nested/file.txt", "/x/app.js")
+        ]
+
+    for response in responses:
+        assert response.status_code == 404
+        assert response.text == "missing"
+
+
+def test_index_html_references_a_shipped_favicon() -> None:
+    frontend = Path(__file__).resolve().parents[2] / "dashboard" / "frontend"
+    html = (frontend / "index.html").read_text(encoding="utf-8")
+
+    assert 'href="/favicon.svg"' in html
+    assert "vite.svg" not in html
+    assert (frontend / "public" / "favicon.svg").is_file()

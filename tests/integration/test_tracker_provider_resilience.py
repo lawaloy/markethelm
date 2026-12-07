@@ -201,6 +201,7 @@ def test_total_provider_failure_reaches_nonzero_cli_exit(monkeypatch, tmp_path):
     with _finnhub_stub() as server:
         workflow = _workflow(monkeypatch, tmp_path, server, ["MALFORMED", "DROPPED", "TIMEOUT"])
         monkeypatch.setattr("sys.argv", ["markethelm", "--no-screener", "--quote-only"])
+        monkeypatch.setattr("markethelm.cli.commands.require_working_finnhub_key", lambda: 0)
 
         with patch("markethelm.cli.commands.StockTrackerWorkflow", return_value=workflow):
             exit_code = cli_main()

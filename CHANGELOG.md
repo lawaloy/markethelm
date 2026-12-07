@@ -20,6 +20,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Shared default data directory:** The CLI and the dashboard both store market
+  data in `~/.markethelm/data` unless `DATA_DIR` is set, resolved by one helper
+  (`markethelm.core.paths.default_data_dir`). The old `./data` default (CLI, and
+  the dashboard in a source checkout) is gone. Existing `./data` folders are not
+  moved; set `DATA_DIR` or copy them over. Scheduled collection and e2e CI, the
+  Docker images and the k8s CronJob set `DATA_DIR` explicitly.
+- **Alert history in the shared data directory:** Local alert history
+  (`alerts_history.json`: cooldowns and delivery log) now uses the same shared
+  default, `~/.markethelm/data` unless `DATA_DIR` is set, instead of the repo or
+  install folder's `data/`.
+- **Warning about an old `./data` folder:** When the CLI or the dashboard starts
+  with `DATA_DIR` unset, the working directory has a `./data` folder holding
+  MarketHelm data, and `~/.markethelm/data` is missing or empty, one warning per
+  process says where data now lives and gives the copy commands (POSIX and
+  Windows PowerShell) or `DATA_DIR=data`. Nothing is moved or read automatically.
+- **CLI fails fast without a usable key:** `markethelm` exits with a clear message
+  when `FINNHUB_API_KEY` is missing, a placeholder, rejected by Finnhub or
+  unreachable, instead of starting a full index run that hangs on retries. The
+  README quick start now starts the dashboard and lets the setup guide run the
+  first collection, and Fetch New writes to the folder the dashboard reads.
+- **`markethelm-web --help`:** Prints usage instead of starting the server;
+  `--host`, `--port` and `--reload` override `HOST`, `PORT` and `UVICORN_RELOAD`.
+- **Favicon and bundle-root files:** The dashboard ships a MarketHelm favicon
+  instead of the missing `/vite.svg`, serves `symbols-catalog.json` from installed
+  builds, and returns 404 rather than the SPA page for other missing files.
+
 - **Wheel ships the dashboard:** `pip install markethelm` now includes the built SPA
   (`markethelm/dashboard/static/`); the 0.4.0 wheel served only the API. CI and
   `publish.yml` build the wheel, install it in a fresh virtualenv, and fail unless
@@ -82,6 +108,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   longer written or served; optional Markdown reports remain file-only.
 
 ### Added
+
+- **Draft legal pages:** `/terms` and `/privacy` render draft Terms of Service and
+  a Privacy Policy with operator details from `MARKETHELM_OPERATOR_*` settings
+  (placeholders until set), linked from the footer. Hosted sign-up requires
+  accepting them; schema migration 11 records the accepted version and time.
+  The text is not legal advice and needs review before launch.
+- **First-run setup guide:** An empty dashboard walks through the data source
+  (Finnhub key, saved from the UI in local mode), the first collection with
+  progress and errors, and a first price watch. It works in local and account
+  mode, can be skipped and reopened, and keeps its state in
+  `~/.markethelm/onboarding.json` or schema migration 12.
+- **Projection evidence archive:** `markethelm.evidence` and
+  `scripts/evidence_archive.py` store checksummed, manifest-chained evidence
+  snapshots on local disk or S3-compatible storage (`pip install "markethelm[s3]"`)
+  and import the existing Actions artifact chain. The scheduled workflow keeps
+  artifacts by default and uses the store once `MARKETHELM_EVIDENCE_BUCKET` is set
+  ([DEPLOYMENT.md](docs/DEPLOYMENT.md#projection-evidence-archive)).
 
 - **Paper-trading risk decisions:** Fail-closed risk checks for proposed paper
   trades with account-scoped state, persisted decision history and an authenticated

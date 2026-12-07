@@ -5,7 +5,6 @@ Handles durable market bars plus summary/projection file persistence.
 """
 
 import math
-import os
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -15,6 +14,7 @@ import pandas as pd
 import markethelm.storage.forecast_ledger as forecast_ledger
 import markethelm.storage.market_bars as market_bars
 import markethelm.storage.projections_store as projections_store
+from markethelm.core.paths import default_data_dir
 
 from ..core.logger import get_logger
 from ..utils.company_names import enrich_stock_data_with_names
@@ -105,9 +105,9 @@ class DataStorage:
                 persistent directory the dashboard and worker read.
         """
         if data_dir is None:
-            data_dir = os.getenv("DATA_DIR") or "data"
+            data_dir = default_data_dir()
         self.data_dir = Path(data_dir)
-        self.data_dir.mkdir(exist_ok=True)
+        self.data_dir.mkdir(parents=True, exist_ok=True)
 
     def forecast_outcomes_due(self) -> List[str]:
         return forecast_ledger.outcome_symbols_due(data_dir=self.data_dir)

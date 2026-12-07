@@ -31,7 +31,7 @@ def issued_tokens(client, monkeypatch):
     )
     registered = client.post(
         "/api/auth/register",
-        json={"email": "purpose@example.com", "password": "password123"},
+        json={"accept_terms": True, "email": "purpose@example.com", "password": "password123"},
     )
     assert registered.status_code == 200
     reset = client.post(
