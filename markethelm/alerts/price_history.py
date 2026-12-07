@@ -29,6 +29,7 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 import markethelm.storage.market_bars as market_bars
 from markethelm.core.logger import get_logger
+from markethelm.core.paths import default_data_dir
 from markethelm.services.api_client import FinnhubClient
 from markethelm.utils.tickers import normalize_ticker
 
@@ -100,10 +101,10 @@ def _record_candle_access_denied(ticker: str, exc: BaseException) -> None:
 
 
 def resolve_market_data_dir(data_dir: Optional[str | Path] = None) -> Path:
-    """Same resolution order as DataStorage: explicit → DATA_DIR → ./data."""
+    """Same resolution order as DataStorage: explicit path, else default_data_dir()."""
     if data_dir is not None:
         return Path(data_dir)
-    return Path(os.getenv("DATA_DIR") or "data")
+    return default_data_dir()
 
 
 def _finite_close(raw) -> Optional[float]:

@@ -19,6 +19,8 @@ spec:
               imagePullPolicy: IfNotPresent
               # Ensure the OPENAI_API_KEY is provided via a Kubernetes Secret named `markethelm-secrets`
               env:
+                - name: DATA_DIR
+                  value: /app/data
                 - name: OPENAI_API_KEY
                   valueFrom:
                     secretKeyRef:

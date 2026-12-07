@@ -97,9 +97,9 @@ lists the host and port options.
 
 To collect from the command line, run `markethelm`. It uses the key saved by the
 setup guide, or `FINNHUB_API_KEY` from your environment or `.env`, and stops
-right away when the key is missing or a placeholder. The CLI writes to `./data`
-and the installed dashboard reads `~/.markethelm/data`; set `DATA_DIR` to share
-one folder.
+right away when the key is missing or a placeholder. The CLI and dashboard both
+store market data in `~/.markethelm/data`. Set `DATA_DIR` to use a different
+folder.
 
 For AI-generated briefs, install `pip install "markethelm[ai]"` and set
 `OPENAI_API_KEY` in `.env`. With no key, the brief uses a template.
@@ -129,7 +129,7 @@ For hot reload, see the [dashboard development guide](https://github.com/lawaloy
 Once saved projections have reached their target sessions, evaluate them with:
 
 ```bash
-markethelm backtest --data-dir data --days 365 --output data/backtest.json
+markethelm backtest --days 365 --output backtest.json
 ```
 
 The [validation guide](https://github.com/lawaloy/markethelm/blob/main/docs/USAGE.md#projection-backtesting)

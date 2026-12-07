@@ -20,6 +20,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Shared default data directory:** The CLI and the dashboard both store market
+  data in `~/.markethelm/data` unless `DATA_DIR` is set, resolved by one helper
+  (`markethelm.core.paths.default_data_dir`). The old `./data` default (CLI, and
+  the dashboard in a source checkout) is gone. Existing `./data` folders are not
+  moved; set `DATA_DIR` or copy them over. Scheduled collection and e2e CI, the
+  Docker images and the k8s CronJob set `DATA_DIR` explicitly.
 - **CLI fails fast without a usable key:** `markethelm` exits with a clear message
   when `FINNHUB_API_KEY` is missing, a placeholder, rejected by Finnhub or
   unreachable, instead of starting a full index run that hangs on retries. The

@@ -226,6 +226,7 @@ def test_projection_evidence_defaults_to_artifacts_and_uses_store_when_configure
     """No bucket configured -> unchanged artifact behavior; a bucket -> durable store."""
     parsed = yaml.safe_load(_workflow())
     env = parsed["jobs"]["run-daily-tracker"]["env"]
+    assert env["DATA_DIR"] == "data"
     assert env["MARKETHELM_EVIDENCE_BUCKET"] == "${{ vars.MARKETHELM_EVIDENCE_BUCKET }}"
     steps = _steps()
 

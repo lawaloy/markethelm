@@ -4,24 +4,20 @@
 from __future__ import annotations
 
 import json
-import os
-from pathlib import Path
 
 # Sibling helper (this script is run as ``python e2e/scripts/seed_ci_data.py``, so its
 # directory is on sys.path): puts the repo root on sys.path before the imports below.
-import _repo_root
+import _repo_root  # noqa: F401 - puts the repo root on sys.path
 
+from markethelm.core.paths import default_data_dir
 from markethelm.dashboard.services.data_loader import get_most_recent_trading_day
 from markethelm.storage.market_bars import upsert_market_bars
 from markethelm.storage.projections_store import upsert_daily_summary, upsert_projections
 
-# Repo root (e2e/scripts -> parents[2])
-ROOT = _repo_root.ROOT
-
 
 def main() -> None:
     day = get_most_recent_trading_day()
-    data_dir = Path(os.environ.get("DATA_DIR") or ROOT / "data").resolve()
+    data_dir = default_data_dir()
     data_dir.mkdir(parents=True, exist_ok=True)
 
     upsert_market_bars(

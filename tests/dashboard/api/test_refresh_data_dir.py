@@ -37,7 +37,7 @@ def _reset() -> None:
 
 
 def test_run_daily_tracker_forwards_data_dir_to_child(monkeypatch) -> None:
-    """A rebuilt env dict that drops DATA_DIR would send Fetch New writes to ./data."""
+    """A rebuilt env dict that drops DATA_DIR would send Fetch New writes elsewhere."""
     _reset()
     popen = MagicMock(return_value=_FakeProcess(returncode=0))
     monkeypatch.setattr(refresh.subprocess, "Popen", popen)
@@ -53,7 +53,7 @@ def test_run_daily_tracker_forwards_data_dir_to_child(monkeypatch) -> None:
 
 
 def test_run_daily_tracker_pins_child_to_dashboard_data_dir(monkeypatch, tmp_path) -> None:
-    """Without DATA_DIR, a pip-installed child would write under site-packages."""
+    """Without DATA_DIR, the child is pinned to the shared default data directory."""
     _reset()
     popen = MagicMock(return_value=_FakeProcess(returncode=0))
     monkeypatch.setattr(refresh.subprocess, "Popen", popen)

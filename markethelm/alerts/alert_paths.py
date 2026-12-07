@@ -13,6 +13,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlparse
 
 import markethelm.alerts.alert_rules as alert_rules
+from markethelm.core.paths import user_config_dir
 from markethelm.utils.tickers import normalize_ticker
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -31,11 +32,6 @@ def _env_lock_for(path: Path) -> threading.Lock:
             lock = threading.Lock()
             _ENV_PATH_LOCKS[key] = lock
         return lock
-
-
-def user_config_dir() -> Path:
-    """Per-user config directory (same location as the dashboard uses)."""
-    return Path.home() / ".markethelm"
 
 
 def bundled_example_path() -> Path:

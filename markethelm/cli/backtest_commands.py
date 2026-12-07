@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from pathlib import Path
 from typing import Optional, Sequence
 
 from ..analysis.backtesting import backtest_data_dir
 from ..analysis.market_calendar import DEFAULT_CALENDAR
 from ..core.logger import configure_logging
+from ..core.paths import default_data_dir
 
 
 def _positive_int(value: str) -> int:
@@ -31,8 +31,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--data-dir",
         type=Path,
-        default=Path(os.getenv("DATA_DIR", "data")),
-        help="Directory containing market_bars.sqlite (quotes + projections).",
+        default=None,
+        help="Directory containing market_bars.sqlite (default: $DATA_DIR or ~/.markethelm/data).",
     )
     parser.add_argument("--days", type=_positive_int, default=365)
     parser.add_argument("--horizon-sessions", type=_positive_int, default=5)
@@ -53,9 +53,10 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Optional[Sequence[str]] = None) -> int:
     configure_logging()
     args = build_parser().parse_args(argv)
+    data_dir = args.data_dir if args.data_dir is not None else default_data_dir()
     try:
         report = backtest_data_dir(
-            args.data_dir,
+            data_dir,
             days=args.days,
             horizon_sessions=args.horizon_sessions,
             calendar_name=args.calendar,

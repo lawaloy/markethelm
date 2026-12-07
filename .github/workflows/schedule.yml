@@ -21,6 +21,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TZ: America/New_York
+      # Keep the collection, evidence scripts, and artifact upload on the same
+      # workspace folder (the CLI otherwise defaults to ~/.markethelm/data).
+      DATA_DIR: data
       # Durable evidence store. With no bucket configured the archive stays in
       # Actions artifacts (90-day retention). See docs/DEPLOYMENT.md.
       MARKETHELM_EVIDENCE_STORE: ${{ vars.MARKETHELM_EVIDENCE_STORE }}

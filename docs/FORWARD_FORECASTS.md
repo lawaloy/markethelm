@@ -67,7 +67,7 @@ outcome recovery from another verified source is not implemented here.
 ## Reports and commands
 
 ```bash
-markethelm forecasts report --output data/forward-forecast-report.json
+markethelm forecasts report --output forward-forecast-report.json
 markethelm forecasts report --data-dir data --days 365
 markethelm forecasts score --data-dir data
 ```

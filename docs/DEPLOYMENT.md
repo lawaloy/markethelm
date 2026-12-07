@@ -412,14 +412,14 @@ This project runs **locally** and can run **on a host** (VPS, PaaS, containers) 
 <details>
 <summary><b>Persistence: <code>DATA_DIR</code></b></summary>
 
-The tracker and dashboard **read and write** durable market data (`market_bars.sqlite`) and optional Markdown reports under a directory that defaults to **`data/`** at the project root.
+The tracker and dashboard **read and write** durable market data (`market_bars.sqlite`) and optional Markdown reports under the same directory: **`DATA_DIR`** if set, otherwise **`~/.markethelm/data`**.
 
-- **Local dev:** usually nothing to set; `data/` is created when you run the tracker.
-- **Deployed:** set **`DATA_DIR`** to an **absolute path** on **persistent storage** (attached volume, mounted disk).
+- **Local dev:** usually nothing to set; `~/.markethelm/data` is created when you run the tracker or the first collection from the dashboard.
+- **Deployed:** set **`DATA_DIR`** to an **absolute path** on **persistent storage** (attached volume, mounted disk). The CLI Docker image defaults to `/app/data`; the web image defaults to `/var/lib/markethelm/data`.
 
 If you omit persistence, containers that restart **lose** history unless you restore backups or re-fetch.
 
-**Backend (dashboard):** `markethelm/dashboard` resolves data via `DATA_DIR` (see `markethelm/dashboard/services/data_loader.py`). If unset, it uses the repo’s `data/` folder relative to the project root.
+**Backend (dashboard):** `markethelm/dashboard` resolves data via the shared helper in `markethelm/core/paths.py` (`default_data_dir()`).
 
 **Example (Linux):**
 
@@ -701,6 +701,7 @@ services:
     environment:
       - FINNHUB_API_KEY=${FINNHUB_API_KEY}
       - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - DATA_DIR=/app/data
     volumes:
       - ./data:/app/data
       - ./logs:/app/logs

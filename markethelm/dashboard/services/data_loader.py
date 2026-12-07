@@ -2,7 +2,6 @@
 Data loading service for reading CSV and JSON files
 """
 
-import os
 import re
 from datetime import datetime
 from datetime import datetime as _datetime
@@ -12,27 +11,13 @@ from typing import Any, Dict, List, Optional
 
 import pandas as pd
 
-import markethelm.dashboard.user_paths as user_paths
 import markethelm.storage.market_bars as market_bars
 import markethelm.storage.projections_store as projections_store
 from markethelm.analysis.backtesting import backtest_data_dir
+from markethelm.core.paths import default_data_dir
 from markethelm.utils.tickers import normalize_ticker
 
 _ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-
-
-def default_data_dir() -> Path:
-    """Resolve data directory: DATA_DIR env, repo data/ when developing, else user data dir."""
-
-    env_dir = os.getenv("DATA_DIR")
-    if env_dir:
-        return Path(env_dir).resolve()
-    here = Path(__file__).resolve()
-    if "site-packages" in here.parts:
-        return user_paths.user_config_dir() / "data"
-    # Project root is 4 levels up (markethelm/dashboard/services/data_loader.py)
-    project_root = here.parent.parent.parent.parent
-    return project_root / "data"
 
 
 def _reject_nonfinite_json_constant(constant: str) -> None:

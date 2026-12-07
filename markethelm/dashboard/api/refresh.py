@@ -15,8 +15,8 @@ from pydantic import BaseModel
 
 import markethelm.alerts.alert_worker as alert_worker
 from markethelm.core.logger import get_logger
+from markethelm.core.paths import default_data_dir
 from markethelm.dashboard.auth import require_user_id
-from markethelm.dashboard.services.data_loader import default_data_dir
 from markethelm.services.api_client import is_placeholder_api_key
 
 logger = get_logger(__name__)

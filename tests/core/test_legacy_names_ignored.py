@@ -19,8 +19,8 @@ from markethelm.alerts.alert_paths import (
 )
 from markethelm.alerts.alert_paths import user_config_dir as alerts_user_config_dir
 from markethelm.core.config import get_indices_to_track
+from markethelm.core.paths import user_config_dir as core_user_config_dir
 from markethelm.dashboard.rate_limit import rate_limiting_enabled
-from markethelm.dashboard.user_paths import user_config_dir as dashboard_user_config_dir
 from markethelm.storage.database import database_enabled, resolve_database_path
 from markethelm.storage.session import AuthError, create_access_token, ensure_auth_secret
 
@@ -99,7 +99,7 @@ def test_legacy_user_config_dir_is_not_used_or_migrated(monkeypatch, tmp_path):
     legacy.mkdir()
     (legacy / "alerts.json").write_text("{}", encoding="utf-8")
 
-    assert dashboard_user_config_dir() == home / ".markethelm"
+    assert core_user_config_dir() == home / ".markethelm"
     assert alerts_user_config_dir() == home / ".markethelm"
     assert legacy.is_dir()
     assert (legacy / "alerts.json").is_file()

@@ -52,8 +52,8 @@ Evaluate saved projections against closing prices on the exact fifth NYSE
 trading session after each run:
 
 ```bash
-markethelm backtest --data-dir data --days 365
-markethelm backtest --data-dir data --days 365 --output data/backtest.json
+markethelm backtest --days 365
+markethelm backtest --days 365 --output backtest.json
 ```
 
 The strict JSON report includes absolute error, directional accuracy, target-band
@@ -289,9 +289,9 @@ Each run writes:
 
 | File                                        | Contents                                    |
 | ------------------------------------------- | ------------------------------------------- |
-| `data/market_bars.sqlite` (or app DB)       | Quotes, projections, and analysis summaries |
-| `data/projections_YYYY-MM-DD.md` (optional) | Human-readable projection report            |
-| `logs/markethelm_YYYY-MM-DD.log`            | Detailed execution logs                     |
+| `~/.markethelm/data/market_bars.sqlite` (or app DB)       | Quotes, projections, and analysis summaries |
+| `~/.markethelm/data/projections_YYYY-MM-DD.md` (optional) | Human-readable projection report            |
+| `logs/markethelm_YYYY-MM-DD.log`                          | Detailed execution logs                     |
 
 Set `DATA_DIR` to change the output location; see [DEPLOYMENT.md](DEPLOYMENT.md).
 
