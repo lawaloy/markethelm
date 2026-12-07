@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the dashboard in a source checkout) is gone. Existing `./data` folders are not
   moved; set `DATA_DIR` or copy them over. Scheduled collection and e2e CI, the
   Docker images and the k8s CronJob set `DATA_DIR` explicitly.
+- **Alert history in the shared data directory:** Local alert history
+  (`alerts_history.json`: cooldowns and delivery log) now uses the same shared
+  default, `~/.markethelm/data` unless `DATA_DIR` is set, instead of the repo or
+  install folder's `data/`.
 - **CLI fails fast without a usable key:** `markethelm` exits with a clear message
   when `FINNHUB_API_KEY` is missing, a placeholder, rejected by Finnhub or
   unreachable, instead of starting a full index run that hangs on retries. The

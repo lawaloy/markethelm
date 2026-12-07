@@ -10,6 +10,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from markethelm.core.paths import default_data_dir
+
 MAX_DELIVERY_LOG = 100
 
 # Path-keyed locks so concurrent record_* on distinct AlertStorage instances
@@ -58,7 +60,7 @@ def _parseable_iso_timestamp(raw: Optional[str]) -> Optional[str]:
 class AlertStorage:
     def __init__(self, data_dir: Optional[Path] = None):
         if data_dir is None:
-            self.data_dir = Path(__file__).parent.parent.parent / "data"
+            self.data_dir = default_data_dir()
         else:
             self.data_dir = Path(data_dir)
         self.data_dir.mkdir(parents=True, exist_ok=True)
