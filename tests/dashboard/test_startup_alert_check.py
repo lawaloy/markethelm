@@ -80,3 +80,17 @@ def test_lifespan_continues_when_db_init_fails(caplog):
     assert kwargs.get("target") is backend_main._startup_alert_check
     assert kwargs.get("daemon") is True
     fake_thread.start.assert_called_once()
+
+
+def test_lifespan_warns_about_legacy_cwd_data():
+    with (
+        patch("markethelm.storage.database.init_database"),
+        patch("threading.Thread", return_value=MagicMock()),
+        patch.object(backend_main, "warn_about_legacy_cwd_data") as warn,
+    ):
+
+        async def _run():
+            async with backend_main.lifespan(MagicMock()):
+                warn.assert_called_once()
+
+        asyncio.run(_run())

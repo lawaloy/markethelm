@@ -31,6 +31,7 @@ import markethelm.storage.health as storage_health
 import markethelm.storage.market_refresh as market_refresh_store
 from markethelm.core.logger import get_logger
 from markethelm.core.market_refresh import MarketRefreshSettings, market_refresh_enabled
+from markethelm.core.paths import warn_about_legacy_cwd_data
 from markethelm.dashboard.api import (
     alerts,
     auth,
@@ -83,6 +84,7 @@ async def lifespan(_app: FastAPI):
         storage_database.init_database()
     except Exception as exc:
         logger.warning("Database init skipped: %s", exc)
+    warn_about_legacy_cwd_data()
     threading.Thread(target=_startup_alert_check, daemon=True).start()
     yield
 

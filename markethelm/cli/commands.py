@@ -17,6 +17,7 @@ import markethelm.workflows.market_refresh as market_refresh
 
 from ..core.environment import load_environment
 from ..core.logger import configure_logging, get_logger
+from ..core.paths import warn_about_legacy_cwd_data
 from ..services.api_client import check_finnhub_access, configured_finnhub_key
 from ..workflows.tracker import StockTrackerWorkflow
 
@@ -254,6 +255,11 @@ def require_working_finnhub_key() -> int:
 def main():
     """CLI entry point for MarketHelm (see also console script `markethelm`)."""
 
+    # Before dispatch so every subcommand sees the same environment and warning.
+    configure_logging()
+    load_environment()
+    warn_about_legacy_cwd_data()
+
     if len(sys.argv) > 1 and sys.argv[1] == "forecasts":
         return forecast_commands.main(sys.argv[2:])
     if len(sys.argv) > 1 and sys.argv[1] == "collect-market-data":
@@ -265,8 +271,6 @@ def main():
 
     if len(sys.argv) > 1 and sys.argv[1] == "backtest":
         raise SystemExit(backtest_commands.main(sys.argv[2:]))
-
-    configure_logging()
 
     def _positive_top_n(value: str) -> int:
         """Reject non-positive --top-n before negative slices invert ranking."""

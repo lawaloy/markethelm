@@ -30,6 +30,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`alerts_history.json`: cooldowns and delivery log) now uses the same shared
   default, `~/.markethelm/data` unless `DATA_DIR` is set, instead of the repo or
   install folder's `data/`.
+- **Warning about an old `./data` folder:** When the CLI or the dashboard starts
+  with `DATA_DIR` unset, the working directory has a `./data` folder holding
+  MarketHelm data, and `~/.markethelm/data` is missing or empty, one warning per
+  process says where data now lives and gives the copy commands (POSIX and
+  Windows PowerShell) or `DATA_DIR=data`. Nothing is moved or read automatically.
 - **CLI fails fast without a usable key:** `markethelm` exits with a clear message
   when `FINNHUB_API_KEY` is missing, a placeholder, rejected by Finnhub or
   unreachable, instead of starting a full index run that hangs on retries. The

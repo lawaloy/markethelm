@@ -421,6 +421,13 @@ If you omit persistence, containers that restart **lose** history unless you res
 
 **Backend (dashboard):** `markethelm/dashboard` resolves data via the shared helper in `markethelm/core/paths.py` (`default_data_dir()`).
 
+Local alert history (`alerts_history.json`) uses the same directory.
+
+**Older `./data` folders:** if a source checkout still has MarketHelm data in
+`./data`, starting the CLI or dashboard without `DATA_DIR` logs one warning with
+the copy commands (POSIX and PowerShell) and the `DATA_DIR=data` alternative.
+Data is not moved or read from `./data` automatically.
+
 **Example (Linux):**
 
 ```bash
