@@ -63,6 +63,18 @@ def test_control_characters_in_settings_fall_back_to_placeholder(monkeypatch):
     assert "Injected" not in str(document.as_dict())
 
 
+@pytest.mark.parametrize("value", ["", "   ", "X" * 201])
+def test_blank_or_overlong_settings_fall_back_to_placeholder(monkeypatch, value):
+    monkeypatch.setenv("MARKETHELM_OPERATOR_NAME", value)
+    document = load_document("terms")
+    rendered = str(document.as_dict())
+
+    assert "MARKETHELM_OPERATOR_NAME" in document.unset_settings
+    assert "[Operator name]" in rendered
+    if value.strip():
+        assert value not in rendered
+
+
 def test_terms_cover_disclaimer_and_privacy_covers_collected_data():
     terms = str(load_document("terms").as_dict()).lower()
     privacy = str(load_document("privacy").as_dict()).lower()

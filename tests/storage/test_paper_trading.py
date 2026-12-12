@@ -177,3 +177,45 @@ def test_history_limit_is_bounded(accounts):
     for invalid in (0, -1, 101, True):
         with pytest.raises(ValueError):
             list_paper_risk_decisions(first, limit=invalid)
+
+
+def test_blank_account_naive_clock_and_blank_proposal_fail_closed(accounts, proposal):
+    first, _ = accounts
+    for user_id in ("", "   "):
+        with pytest.raises(PaperAccountNotFound):
+            list_paper_risk_decisions(user_id)
+        with pytest.raises(PaperAccountNotFound):
+            record_paper_risk_decision(user_id, proposal, market_open=True, now=NOW)
+    with pytest.raises(ValueError, match="timezone-aware"):
+        record_paper_risk_decision(first, proposal, market_open=True, now=NOW.replace(tzinfo=None))
+    with pytest.raises(ValueError, match="proposal_id"):
+        record_paper_risk_decision(
+            first, replace(proposal, proposal_id="  "), market_open=True, now=NOW
+        )
+
+
+def test_zulu_portfolio_timestamp_is_aware_and_naive_iso_is_rejected(accounts, proposal):
+    first, _ = accounts
+    record_paper_risk_decision(first, proposal, market_open=True, now=NOW)
+    _enable_account(first)
+    with get_connection() as conn:
+        conn.execute(
+            "UPDATE paper_accounts SET portfolio_verified_at = ? WHERE user_id = ?",
+            ("2026-11-20T14:59:55Z", first),
+        )
+    zulu = record_paper_risk_decision(
+        first, replace(proposal, proposal_id="zulu"), market_open=True, now=NOW
+    )
+    assert "invalid_data_timestamp" not in zulu.reasons
+    assert zulu.approved
+
+    with get_connection() as conn:
+        conn.execute(
+            "UPDATE paper_accounts SET portfolio_verified_at = ? WHERE user_id = ?",
+            ("2026-11-20T15:00:00", first),
+        )
+    naive = record_paper_risk_decision(
+        first, replace(proposal, proposal_id="naive"), market_open=True, now=NOW
+    )
+    assert not naive.approved
+    assert "invalid_data_timestamp" in naive.reasons

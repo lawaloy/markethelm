@@ -64,6 +64,22 @@ def test_register_rejects_stale_terms_version(client, multi_user_env):
     assert response.status_code == 409
 
 
+def test_register_rejects_blank_terms_version(client, multi_user_env):
+    """An empty version is not the current documents; do not treat it as omitted."""
+    response = client.post(
+        "/api/auth/register",
+        json={
+            "email": "blank-terms@example.com",
+            "password": "password123",
+            "accept_terms": True,
+            "terms_version": "",
+        },
+    )
+    assert response.status_code == 409
+    with get_connection() as conn:
+        assert conn.execute("SELECT COUNT(*) AS n FROM users").fetchone()["n"] == 0
+
+
 def test_register_stores_acceptance_timestamp_and_version(client, multi_user_env):
     response = client.post(
         "/api/auth/register",
