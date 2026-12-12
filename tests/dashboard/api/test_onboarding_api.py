@@ -196,12 +196,48 @@ def test_first_watch_completes_and_persists_once(client, local_env, tmp_path, mo
     "payload",
     [
         {"symbol": "AAPL", "operator": "less_than", "value": 0},
+        {"symbol": "AAPL", "operator": "less_than", "value": -1},
         {"symbol": "AAPL", "operator": "equals", "value": 10},
         {"symbol": "   ", "operator": "less_than", "value": 10},
     ],
 )
 def test_first_watch_rejects_invalid_input(client, local_env, payload):
     assert client.post("/api/onboarding/first-watch", json=payload).status_code in {400, 422}
+
+
+@pytest.mark.parametrize("raw_token", ["Infinity", "-Infinity", "NaN"])
+def test_first_watch_rejects_nonfinite_price(client, local_env, raw_token):
+    body = json.dumps({"symbol": "AAPL", "operator": "less_than", "value": 0}).replace(
+        '"value": 0', f'"value": {raw_token}'
+    )
+    response = client.post(
+        "/api/onboarding/first-watch",
+        content=body,
+        headers={"Content-Type": "application/json"},
+    )
+    assert response.status_code in {400, 422}
+
+
+def test_saved_market_data_completes_data_source_without_a_key(client, local_env):
+    """A previous collection is enough even if the Finnhub key later disappeared."""
+    local_env.latest = "2026-12-04"
+    body = client.get("/api/onboarding").json()
+
+    assert body["steps"]["data_source"]["done"] is True
+    assert body["steps"]["data_source"]["key_configured"] is False
+    assert body["current_step"] == "first_watch"
+
+
+def test_corrupt_local_onboarding_state_is_treated_as_empty(client, local_env, tmp_path):
+    state_path = tmp_path / ".markethelm" / "onboarding.json"
+    state_path.parent.mkdir(parents=True, exist_ok=True)
+    state_path.write_text("{not-json", encoding="utf-8")
+
+    body = client.get("/api/onboarding").json()
+
+    assert body["show"] is True
+    assert body["dismissed"] is False
+    assert body["completed"] is False
 
 
 def test_dismissal_persists_and_can_be_reopened(client, local_env, tmp_path):

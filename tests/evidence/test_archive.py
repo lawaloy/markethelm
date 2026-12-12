@@ -22,6 +22,7 @@ from markethelm.evidence.archive import (
     build_manifest,
     configured_backend,
     load_manifest,
+    manifest_digest,
     verify_directory,
     write_manifest,
 )
@@ -122,6 +123,61 @@ def test_manifest_cannot_name_files_outside_the_evidence_set(tmp_path):
         load_manifest(data)
 
 
+def test_manifest_rejects_corrupt_schema_and_invalid_snapshot_ids(tmp_path):
+    data = _seed(tmp_path / "data")
+    (data / MANIFEST_NAME).write_text("{not-json", encoding="utf-8")
+    with pytest.raises(EvidenceIntegrityError, match="not valid JSON"):
+        load_manifest(data)
+
+    write_manifest(
+        data,
+        {
+            "schema_version": 2,
+            "snapshot_id": "20261201T000000Z-aaaaaaaaaaaa",
+            "files": [{"name": "market_bars.sqlite", "sha256": "ab"}],
+        },
+    )
+    with pytest.raises(EvidenceIntegrityError, match="Unsupported"):
+        load_manifest(data)
+
+    write_manifest(
+        data,
+        {
+            "schema_version": 1,
+            "snapshot_id": "../evil",
+            "files": [{"name": "market_bars.sqlite", "sha256": "ab"}],
+        },
+    )
+    with pytest.raises(EvidenceIntegrityError, match="invalid snapshot id"):
+        load_manifest(data)
+
+    write_manifest(
+        data,
+        {
+            "schema_version": 1,
+            "snapshot_id": "20261201T000000Z-aaaaaaaaaaaa",
+            "files": [],
+        },
+    )
+    with pytest.raises(EvidenceIntegrityError, match="lists no files"):
+        load_manifest(data)
+
+
+def test_local_backend_rejects_keys_that_escape_the_store_root(tmp_path):
+    backend = LocalBackend(tmp_path / "store")
+    backend.put_bytes("ok.txt", b"inside")
+
+    with pytest.raises(ValueError, match="escapes the archive root"):
+        backend.put_bytes("../evil.txt", b"outside")
+    with pytest.raises(ValueError, match="escapes the archive root"):
+        backend.get_bytes("../../etc/passwd")
+    with pytest.raises(ValueError, match="escapes the archive root"):
+        backend.exists("..")
+
+    assert not (tmp_path / "evil.txt").exists()
+    assert (tmp_path / "store" / "ok.txt").read_bytes() == b"inside"
+
+
 def test_publish_restore_round_trip_and_chain(archive, tmp_path):
     first = _snapshot(
         tmp_path / "run1", when=datetime(2026, 12, 1, 22, 30, tzinfo=timezone.utc), bars=b"day1"
@@ -174,6 +230,93 @@ def test_restore_fails_closed_on_corrupted_object(tmp_path):
     assert (work / "market_bars.sqlite").read_bytes() == b"previous"
 
 
+def test_latest_rejects_a_pointer_that_does_not_match_the_manifest(tmp_path):
+    archive = EvidenceArchive(LocalBackend(tmp_path / "store"), "evidence")
+    _snapshot(tmp_path / "run")
+    archive.publish(tmp_path / "run")
+    pointer_path = tmp_path / "store" / "evidence" / "LATEST"
+    pointer = json.loads(pointer_path.read_text(encoding="utf-8"))
+    pointer["manifest_sha256"] = "0" * 64
+    pointer_path.write_text(json.dumps(pointer), encoding="utf-8")
+
+    with pytest.raises(EvidenceIntegrityError, match="LATEST does not match"):
+        archive.latest()
+
+
+def test_verify_chain_detects_parent_hash_mismatch(tmp_path):
+    archive = EvidenceArchive(LocalBackend(tmp_path / "store"), "evidence")
+    _snapshot(
+        tmp_path / "run1",
+        bars=b"day1",
+        when=datetime(2026, 12, 1, 22, 30, tzinfo=timezone.utc),
+    )
+    archive.publish(tmp_path / "run1")
+    restored = tmp_path / "work"
+    archive.restore(restored)
+    (restored / "market_bars.sqlite").write_bytes(b"day2")
+    second = build_manifest(
+        restored,
+        source="test",
+        parent=load_manifest(restored),
+        created_at=datetime(2026, 12, 2, 22, 30, tzinfo=timezone.utc),
+    )
+    write_manifest(restored, second)
+    archive.publish(restored)
+
+    child_path = (
+        tmp_path / "store" / "evidence" / "snapshots" / second["snapshot_id"] / MANIFEST_NAME
+    )
+    child = json.loads(child_path.read_text(encoding="utf-8"))
+    child["parent"]["manifest_sha256"] = "0" * 64
+    child_path.write_text(json.dumps(child, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    pointer_path = tmp_path / "store" / "evidence" / "LATEST"
+    pointer = json.loads(pointer_path.read_text(encoding="utf-8"))
+    pointer["manifest_sha256"] = manifest_digest(child)
+    pointer_path.write_text(json.dumps(pointer), encoding="utf-8")
+
+    with pytest.raises(EvidenceIntegrityError, match="Parent hash mismatch"):
+        archive.verify_chain()
+
+
+def test_restore_by_snapshot_id_and_rejects_id_mismatch(tmp_path):
+    archive = EvidenceArchive(LocalBackend(tmp_path / "store"), "evidence")
+    first = _snapshot(
+        tmp_path / "run1",
+        bars=b"day1",
+        when=datetime(2026, 12, 1, 22, 30, tzinfo=timezone.utc),
+    )
+    archive.publish(tmp_path / "run1")
+    restored = tmp_path / "work"
+    archive.restore(restored)
+    (restored / "market_bars.sqlite").write_bytes(b"day2")
+    second = build_manifest(
+        restored,
+        source="test",
+        parent=load_manifest(restored),
+        created_at=datetime(2026, 12, 2, 22, 30, tzinfo=timezone.utc),
+    )
+    write_manifest(restored, second)
+    archive.publish(restored)
+
+    older = tmp_path / "older"
+    got = archive.restore(older, snapshot_id=first["snapshot_id"])
+    assert got["snapshot_id"] == first["snapshot_id"]
+    assert (older / "market_bars.sqlite").read_bytes() == b"day1"
+
+    with pytest.raises(EvidenceIntegrityError, match="Invalid snapshot id"):
+        archive.restore(tmp_path / "bad", snapshot_id="../evil")
+
+    fake_id = "20261209T000000Z-bbbbbbbbbbbb"
+    dest = tmp_path / "store" / "evidence" / "snapshots" / fake_id
+    dest.mkdir()
+    source_manifest = (
+        tmp_path / "store" / "evidence" / "snapshots" / first["snapshot_id"] / MANIFEST_NAME
+    )
+    dest.joinpath(MANIFEST_NAME).write_bytes(source_manifest.read_bytes())
+    with pytest.raises(EvidenceIntegrityError, match="does not match its location"):
+        archive.manifest(fake_id)
+
+
 def test_empty_store_restores_nothing(archive, tmp_path):
     assert archive.latest() is None
     assert archive.restore(tmp_path / "work") is None
@@ -206,6 +349,8 @@ def test_backend_selection_from_environment(tmp_path):
         configured_backend({"MARKETHELM_EVIDENCE_STORE": "ftp"})
     with pytest.raises(ValueError):
         archive_from_env({"MARKETHELM_EVIDENCE_STORE": "local"})
+    with pytest.raises(ValueError, match="MARKETHELM_EVIDENCE_BUCKET"):
+        archive_from_env({"MARKETHELM_EVIDENCE_STORE": "s3"})
 
 
 def _cli():
@@ -365,6 +510,25 @@ def test_s3_backend_without_boto3_names_the_extra(monkeypatch):
 
     with pytest.raises(RuntimeError, match=r"markethelm\[s3\]"):
         S3Backend("bucket")
+
+
+def test_s3_non_missing_errors_propagate():
+    class Denied(Exception):
+        def __init__(self):
+            self.response = {"Error": {"Code": "AccessDenied"}}
+
+    class Client(FakeS3):
+        def get_object(self, Bucket, Key):
+            raise Denied()
+
+        def head_object(self, Bucket, Key):
+            raise Denied()
+
+    backend = S3Backend("bucket", client=Client())
+    with pytest.raises(Denied):
+        backend.get_bytes("k")
+    with pytest.raises(Denied):
+        backend.exists("k")
 
 
 def test_first_store_snapshot_from_an_artifact_starts_a_verifiable_root(
