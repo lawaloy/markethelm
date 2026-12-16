@@ -92,7 +92,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(
     title="MarketHelm API",
     description="API for stock market data, projections, and recommendations",
-    version="0.5.0",
+    version="0.5.1",
     lifespan=lifespan,
 )
 
@@ -324,7 +324,7 @@ else:
         return {
             "status": "healthy",
             "service": "MarketHelm API",
-            "version": "0.5.0",
+            "version": "0.5.1",
             "spa": False,
         }
 
