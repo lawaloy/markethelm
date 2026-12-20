@@ -28,9 +28,10 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 try:
-    from scripts import _repo_path  # noqa: F401
+    from scripts import _repo_path
 except ImportError:  # run as ``python scripts/<name>.py``: repo root not on sys.path yet
-    import _repo_path  # noqa: F401
+    import _repo_path
+
 import requests
 
 from markethelm.evidence.archive import (
@@ -44,6 +45,9 @@ from markethelm.evidence.archive import (
     verify_directory,
     write_manifest,
 )
+
+# Referencing the helper keeps the import that puts the repository root on sys.path.
+REPO_ROOT = _repo_path.ROOT
 
 ARTIFACT_NAME = "projection-forward-archive"
 GITHUB_API = "https://api.github.com"

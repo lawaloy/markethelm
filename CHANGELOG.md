@@ -11,6 +11,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Closed-pilot sign-up:** `MARKETHELM_PILOT_INVITE_CODE` and/or
+  `MARKETHELM_PILOT_ALLOWLIST_EMAILS` limit hosted sign-up; with both set, a
+  matching invite code or an allowlisted email is enough. Blocked sign-ups get
+  `403`. `GET /api/auth/sign-up` tells the sign-up form whether to show the
+  invite code field, without exposing the code or allowlist.
+- **Terms re-acceptance:** After `LEGAL_DOCUMENTS_VERSION` changes, signed-in
+  hosted users whose stored version is older or missing see a blocking prompt
+  until they accept the current Terms and Privacy Policy or sign out.
+  `/api/auth/me` reports `requires_terms_reacceptance`, and
+  `POST /api/auth/accept-terms` records the acceptance.
+
+### Not yet shipped
+
+- **Alerts:** Nested compound rules, additional indicators beyond RSI, and SMS/push
+  channels (see [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md)).
+- **Dashboard:** Route-level code splitting, watchlist, keyboard shortcuts (see [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md)).
+- **Real-time:** WebSocket or streaming-style updates (batch/daily today).
+- **Execution:** Broker integration and automated order placement.
+
+## [0.5.1] - 2026-12-16
+
+### Changed
+
+- Repository version metadata aligned with Git tag **`v0.5.1`** / PyPI **`0.5.1`** (automated post-release sync).
+
 ### Security
 
 - **Finnhub key out of URLs and logs:** The Finnhub client sends the key in the
@@ -158,20 +185,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Hosted persistence and operations:** SQLite/PostgreSQL storage, versioned
   migrations, worker jobs, shared rate limiting, liveness/readiness/worker health,
   and metrics.
-
-### Not yet shipped
-
-- **Alerts:** Nested compound rules, additional indicators beyond RSI, and SMS/push
-  channels (see [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md)).
-- **Dashboard:** Route-level code splitting, watchlist, keyboard shortcuts (see [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md)).
-- **Real-time:** WebSocket or streaming-style updates (batch/daily today).
-- **Execution:** Broker integration and automated order placement.
-
-## [0.5.1] - 2026-12-16
-
-### Changed
-
-- Repository version metadata aligned with Git tag **`v0.5.1`** / PyPI **`0.5.1`** (automated post-release sync).
 
 ## [0.5.0] - 2026-12-05
 
