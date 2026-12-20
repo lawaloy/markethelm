@@ -22,6 +22,7 @@ import type {
   OnboardingStatus,
   LegalDocumentKind,
   RegisterRequest,
+  SignUpStatus,
   User,
   QuoteMeta,
 } from '../types';
@@ -160,6 +161,7 @@ export const alertsApi = {
 
 export const authApi = {
   register: (body: RegisterRequest) => api.post<AuthResponse>('/api/auth/register', body),
+  signUpStatus: () => api.get<SignUpStatus>('/api/auth/sign-up'),
   login: (body: { email: string; password: string }) =>
     api.post<AuthResponse>('/api/auth/login', body),
   me: () => api.get<User>('/api/auth/me'),

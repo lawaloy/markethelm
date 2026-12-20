@@ -342,6 +342,14 @@ export interface RegisterRequest {
   password: string;
   accept_terms: boolean;
   terms_version?: string;
+  invite_code?: string;
+}
+
+/** Public closed-pilot flags from `GET /api/auth/sign-up`; never includes the code or allowlist. */
+export interface SignUpStatus {
+  closed_pilot: boolean;
+  invite_code_enabled: boolean;
+  invite_code_required: boolean;
 }
 
 export interface AuthResponse {

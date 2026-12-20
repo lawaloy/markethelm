@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 import markethelm.dashboard.auth as auth
 from markethelm.dashboard.account_email import send_account_email
+from markethelm.dashboard.pilot_access import CLOSED_PILOT_MESSAGE, load_pilot_gate
 from markethelm.legal import LEGAL_DOCUMENTS_VERSION
 from markethelm.storage.account_tokens import (
     RESET_PASSWORD,
@@ -45,6 +46,8 @@ class RegisterRequest(BaseModel):
     accept_terms: bool = False
     # Version the client displayed; when sent it must match what the server serves.
     terms_version: Optional[str] = Field(default=None, max_length=64)
+    # Closed-pilot invite code, checked only when MARKETHELM_PILOT_INVITE_CODE is set.
+    invite_code: Optional[str] = Field(default=None, max_length=256)
 
 
 class LoginRequest(BaseModel):
@@ -88,6 +91,12 @@ class ChangePasswordRequest(BaseModel):
     new_password: str = Field(..., min_length=8, max_length=MAX_PASSWORD_LENGTH)
 
 
+class SignUpStatusResponse(BaseModel):
+    closed_pilot: bool
+    invite_code_enabled: bool
+    invite_code_required: bool
+
+
 class DeleteAccountRequest(BaseModel):
     current_password: str = Field(..., max_length=MAX_PASSWORD_LENGTH)
     confirmation: str = Field(..., max_length=16)
@@ -118,6 +127,13 @@ def _require_multi_user() -> None:
         )
 
 
+@router.get("/sign-up", response_model=SignUpStatusResponse)
+async def sign_up_status() -> SignUpStatusResponse:
+    """Public closed-pilot flags for the sign-up form (never the code or allowlist)."""
+    _require_multi_user()
+    return SignUpStatusResponse(**load_pilot_gate().public_status())
+
+
 @router.post("/register", response_model=AuthResponse)
 async def register(body: RegisterRequest, background_tasks: BackgroundTasks) -> AuthResponse:
     _require_multi_user()
@@ -131,6 +147,8 @@ async def register(body: RegisterRequest, background_tasks: BackgroundTasks) -> 
             status_code=409,
             detail="The Terms of Service or Privacy Policy changed. Review them and try again.",
         )
+    if not load_pilot_gate().allows(body.email, body.invite_code):
+        raise HTTPException(status_code=403, detail=CLOSED_PILOT_MESSAGE)
     init_database()
     # Fail before create_user so a missing/short AUTH_SECRET cannot orphan an account
     # that then blocks retry with "email already exists".

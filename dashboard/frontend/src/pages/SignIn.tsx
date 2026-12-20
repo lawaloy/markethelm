@@ -3,7 +3,8 @@ import axios from 'axios';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { fieldClass } from '../components/alerts/alertsUtils';
 import { useAuth } from '../contexts/AuthContext';
-import { legalApi } from '../services/api';
+import { authApi, legalApi } from '../services/api';
+import type { SignUpStatus } from '../types';
 import { SIGN_UP_ACKNOWLEDGEMENT } from '../utils/disclaimer';
 
 type AuthMode = 'sign-in' | 'sign-up';
@@ -31,6 +32,8 @@ const SignIn: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [termsVersion, setTermsVersion] = useState<string | undefined>(undefined);
+  const [inviteCode, setInviteCode] = useState('');
+  const [signUpStatus, setSignUpStatus] = useState<SignUpStatus | null>(null);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -57,6 +60,23 @@ const SignIn: React.FC = () => {
     };
   }, [mode, termsVersion]);
 
+  // Closed-pilot flags decide whether to show the invite code field and pilot notice.
+  useEffect(() => {
+    if (mode !== 'sign-up' || signUpStatus) return;
+    let active = true;
+    authApi
+      .signUpStatus()
+      .then(({ data }) => {
+        if (active) setSignUpStatus(data);
+      })
+      .catch(() => {
+        // Unknown status: show the plain form; the server still enforces the gate.
+      });
+    return () => {
+      active = false;
+    };
+  }, [mode, signUpStatus]);
+
   const returnTo = safeReturnPath(searchParams.get('return'));
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -71,15 +91,20 @@ const SignIn: React.FC = () => {
           setError('Accept the Terms of Service and Privacy Policy to create an account.');
           return;
         }
-        await register(email.trim(), password, termsVersion);
+        await register(email.trim(), password, termsVersion, inviteCode.trim() || undefined);
       }
       if (!mountedRef.current) return;
       navigate(returnTo, { replace: true });
     } catch (err) {
       if (!mountedRef.current) return;
-      if (axios.isAxiosError(err) && err.response?.status === 409) {
+      if (
+        axios.isAxiosError(err) &&
+        (err.response?.status === 409 || err.response?.status === 403)
+      ) {
         // The documents changed since this form loaded; fetch the new version.
         setTermsVersion(undefined);
+        // A 403 can mean the pilot settings changed; reload the sign-up flags.
+        setSignUpStatus(null);
       }
       const detail =
         axios.isAxiosError(err) && (err.response?.data as { detail?: string } | undefined)?.detail;
@@ -215,6 +240,44 @@ const SignIn: React.FC = () => {
             <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">
               {error}
             </p>
+          )}
+
+          {mode === 'sign-up' && signUpStatus?.closed_pilot && (
+            <p
+              role="status"
+              className="rounded-lg border border-teal-500/30 bg-teal-500/10 px-3 py-2 text-sm text-teal-800 dark:text-teal-200"
+            >
+              {signUpStatus.invite_code_enabled
+                ? 'MarketHelm is in a closed pilot. Sign up with an invite code or an invited email address.'
+                : 'MarketHelm is in a closed pilot. Only invited email addresses can create an account.'}
+            </p>
+          )}
+
+          {mode === 'sign-up' && signUpStatus?.invite_code_enabled && (
+            <div>
+              <label
+                htmlFor="auth-invite-code"
+                className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
+              >
+                Invite code
+                {!signUpStatus.invite_code_required && (
+                  <span className="font-normal text-slate-500 dark:text-slate-400">
+                    {' '}
+                    (optional if your email was invited)
+                  </span>
+                )}
+              </label>
+              <input
+                id="auth-invite-code"
+                type="text"
+                autoComplete="off"
+                required={signUpStatus.invite_code_required}
+                maxLength={256}
+                value={inviteCode}
+                onChange={(event) => setInviteCode(event.target.value)}
+                className={fieldClass}
+              />
+            </div>
           )}
 
           {mode === 'sign-up' && (

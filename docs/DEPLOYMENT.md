@@ -478,6 +478,8 @@ for `--replace-existing` upsert semantics.
 | `MARKETHELM_RATE_LIMIT_GLOBAL`          | Dashboard backend               | Per-client API requests/minute (default `120`)                                              |
 | `MARKETHELM_RATE_LIMIT_LOGIN`           | Dashboard backend               | Login attempts/client/minute (default `10`)                                                 |
 | `MARKETHELM_RATE_LIMIT_REGISTER`        | Dashboard backend               | Registrations/client/hour (default `5`)                                                     |
+| `MARKETHELM_PILOT_INVITE_CODE`          | Dashboard backend               | Closed-pilot invite code required at sign-up (unless the email is allowlisted)               |
+| `MARKETHELM_PILOT_ALLOWLIST_EMAILS`     | Dashboard backend               | Closed-pilot comma-separated emails allowed to sign up (case-insensitive)                   |
 | `MARKETHELM_RATE_LIMIT_AUTH_EMAIL`      | Dashboard backend               | Verification/reset email requests/client/hour (default `5`)                                 |
 | `MARKETHELM_RATE_LIMIT_EXPENSIVE`       | Dashboard backend               | Expensive write requests/client/minute (default `10`)                                       |
 | `MARKETHELM_TRUSTED_PROXY_CIDRS`        | Dashboard backend               | Comma-separated proxy CIDRs allowed to supply `X-Forwarded-For`                             |
@@ -643,12 +645,25 @@ Use this when moving from **local dev** to a **public host**. For day-to-day dev
 2. **Database**: use managed PostgreSQL for hosted mode; set `MARKETHELM_DATABASE_URL`, verify migrations, pooling, TLS, backups, and restore.
 3. **Deploy API and worker**: run `markethelm-web` plus a separate `markethelm alerts run --loop` process using the same database and secrets.
 4. **Auth**: set `MARKETHELM_AUTH_SECRET`, `MARKETHELM_PUBLIC_URL`, and email-verification policy; test registration, verification, reset, password change, logout, and deletion.
+   For a closed pilot, set `MARKETHELM_PILOT_INVITE_CODE` and/or
+   `MARKETHELM_PILOT_ALLOWLIST_EMAILS` to limit who can register (see
+   [Closed-pilot sign-up](#closed-pilot-sign-up)).
 5. **Daily tracker**: schedule `markethelm` and persist its shared market-data output.
 6. **Email**: verify a sender domain and configure SendGrid, Mailgun, or SES SMTP. Users only enter their recipient address in Helmtower.
 7. **Operations**: configure rate limits/proxies, collect `/metrics`, and monitor `/health/ready` plus `/health/worker`.
 8. **Secrets**: keep all credentials in the host secret manager; never commit `.env`.
 9. **Legal pages**: set `MARKETHELM_OPERATOR_*`, replace the draft text after legal review, and bump `LEGAL_DOCUMENTS_VERSION` in `markethelm/legal/__init__.py` whenever the text changes.
 10. **Staging proof**: test cross-tenant isolation, a real alert with the dashboard stopped, provider failures/retries, backup/restore, and worker recovery before public traffic.
+
+<a id="closed-pilot-sign-up"></a>
+**Closed-pilot sign-up.** With neither pilot setting set, sign-up is open. With only
+`MARKETHELM_PILOT_INVITE_CODE`, registration needs a matching `invite_code`. With only
+`MARKETHELM_PILOT_ALLOWLIST_EMAILS` (comma-separated, trimmed, case-insensitive), the
+email must be listed. With both set, a matching invite code **or** an allowlisted email
+is enough, so a code can invite ad-hoc testers while specific emails are pre-approved.
+Blocked sign-ups get `403`. The sign-up form reads `GET /api/auth/sign-up`, which
+reports only whether the pilot is closed and whether to show the invite code field,
+never the code or the allowlist.
 
 Roadmap context: [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
