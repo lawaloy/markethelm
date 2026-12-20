@@ -11,6 +11,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import Header from './components/layout/Header';
 import DisclaimerFooter from './components/layout/DisclaimerFooter';
 import RequireAuth from './components/auth/RequireAuth';
+import TermsReacceptancePrompt from './components/auth/TermsReacceptancePrompt';
 import Dashboard from './pages/Dashboard';
 import HistoricalTrends from './pages/HistoricalTrends';
 import AlertsSettings from './pages/AlertsSettings';
@@ -189,6 +190,7 @@ function App() {
                   }
                 />
               </Routes>
+              <TermsReacceptancePrompt />
               <DisclaimerFooter />
             </div>
           </div>

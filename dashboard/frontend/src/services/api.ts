@@ -165,6 +165,11 @@ export const authApi = {
   login: (body: { email: string; password: string }) =>
     api.post<AuthResponse>('/api/auth/login', body),
   me: () => api.get<User>('/api/auth/me'),
+  acceptTerms: (termsVersion?: string) =>
+    api.post<User>('/api/auth/accept-terms', {
+      accepted_terms: true,
+      ...(termsVersion ? { terms_version: termsVersion } : {}),
+    }),
   logout: () => api.post<{ message: string }>('/api/auth/logout'),
   changePassword: (currentPassword: string, newPassword: string) =>
     api.post<{ message: string }>('/api/auth/password/change', {

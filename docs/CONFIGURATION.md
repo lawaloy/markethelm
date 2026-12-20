@@ -169,6 +169,12 @@ text changes in substance, bump `LEGAL_DOCUMENTS_VERSION` in `markethelm/legal/_
 the `-draft` suffix drives the draft banner. Accounts created before migration 11 keep
 `NULL` acceptance rather than a backfilled consent.
 
+After a bump, signed-in hosted users whose stored `terms_version` differs (or is
+`NULL`) see a blocking prompt until they accept the new version or sign out.
+`GET /api/auth/me` reports `current_terms_version` and
+`requires_terms_reacceptance`; `POST /api/auth/accept-terms` records the acceptance.
+Local single-user mode has no accounts and is unaffected.
+
 ---
 
 </details>

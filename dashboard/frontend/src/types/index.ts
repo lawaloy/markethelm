@@ -319,6 +319,10 @@ export interface User {
   email_verified?: boolean;
   terms_version?: string | null;
   terms_accepted_at?: string | null;
+  /** Version of the Terms and Privacy Policy the server currently serves. */
+  current_terms_version?: string;
+  /** True when the account has not accepted `current_terms_version`. */
+  requires_terms_reacceptance?: boolean;
 }
 
 export type LegalDocumentKind = 'terms' | 'privacy';

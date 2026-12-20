@@ -15,6 +15,8 @@ interface AuthContextType {
     termsVersion?: string,
     inviteCode?: string,
   ) => Promise<void>;
+  /** Record acceptance of the displayed legal version and update the signed-in user. */
+  acceptTerms: (termsVersion?: string) => Promise<void>;
   logout: () => Promise<void>;
   clearSession: () => void;
 }
@@ -127,6 +129,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
+  const acceptTerms = useCallback(async (termsVersion?: string) => {
+    const { data } = await authApi.acceptTerms(termsVersion);
+    setUser(data);
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await authApi.logout();
@@ -152,7 +159,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, multiUserEnabled, login, register, logout, clearSession }}
+      value={{
+        user,
+        loading,
+        multiUserEnabled,
+        login,
+        register,
+        acceptTerms,
+        logout,
+        clearSession,
+      }}
     >
       {children}
     </AuthContext.Provider>
