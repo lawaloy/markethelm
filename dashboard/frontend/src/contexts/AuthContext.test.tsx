@@ -604,6 +604,61 @@ describe('AuthProvider', () => {
     expect(localStorage.getItem(AUTH_TOKEN_KEY)).toBe('reg-token');
   });
 
+  it('register forwards a closed-pilot invite code to the API', async () => {
+    vi.spyOn(authApi, 'me').mockRejectedValueOnce(axiosStatus(501));
+    const register = vi.spyOn(authApi, 'register').mockResolvedValueOnce({
+      data: {
+        access_token: 'pilot-token',
+        user: { id: 'u4', email: 'pilot@example.com' },
+      },
+    } as never);
+
+    function RegisterProbe() {
+      const { loading, register: doRegister } = useAuth();
+      return (
+        <div>
+          <span data-testid="ready">{loading ? 'loading' : 'ready'}</span>
+          <button
+            type="button"
+            onClick={() => {
+              void doRegister(
+                'pilot@example.com',
+                'secret',
+                '2026-12-05-draft',
+                'pilot-Secret-2027',
+              );
+            }}
+          >
+            register
+          </button>
+        </div>
+      );
+    }
+
+    render(
+      <AuthProvider>
+        <RegisterProbe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('ready').textContent).toBe('ready');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'register' }));
+
+    await waitFor(() =>
+      expect(register).toHaveBeenCalledWith({
+        email: 'pilot@example.com',
+        password: 'secret',
+        accept_terms: true,
+        terms_version: '2026-12-05-draft',
+        invite_code: 'pilot-Secret-2027',
+      }),
+    );
+    expect(localStorage.getItem(AUTH_TOKEN_KEY)).toBe('pilot-token');
+  });
+
   it('does not store a token when register is rejected', async () => {
     vi.spyOn(authApi, 'me').mockRejectedValueOnce(axiosStatus(401));
     const register = vi.spyOn(authApi, 'register').mockRejectedValueOnce(axiosStatus(400));

@@ -83,7 +83,18 @@ def test_invite_code_mode_accepts_matching_code(client, multi_user_env, monkeypa
     assert _register(client, "tester@example.com", f"  {CODE} ").status_code == 200
 
 
-@pytest.mark.parametrize("invite_code", [None, "", "wrong-code", CODE.upper(), CODE + "x"])
+def test_invite_code_env_whitespace_is_stripped(client, multi_user_env, monkeypatch):
+    """Padding in MARKETHELM_PILOT_INVITE_CODE must not lock out a matching code."""
+    monkeypatch.setenv(INVITE_ENV, f"  {CODE}  ")
+    assert _status(client) == {
+        "closed_pilot": True,
+        "invite_code_enabled": True,
+        "invite_code_required": True,
+    }
+    assert _register(client, "tester@example.com", CODE).status_code == 200
+
+
+@pytest.mark.parametrize("invite_code", [None, "", "   ", "wrong-code", CODE.upper(), CODE + "x"])
 def test_invite_code_mode_blocks_missing_or_wrong_code(
     client, multi_user_env, monkeypatch, invite_code
 ):

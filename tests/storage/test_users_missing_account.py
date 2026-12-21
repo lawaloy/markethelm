@@ -7,6 +7,7 @@ from markethelm.storage.users import (
     UserError,
     change_password,
     delete_user_account,
+    record_terms_acceptance,
     revoke_user_sessions,
 )
 
@@ -22,6 +23,11 @@ def db(tmp_path, monkeypatch):
 def test_revoke_user_sessions_raises_when_user_missing(db):
     with pytest.raises(UserError, match="User not found"):
         revoke_user_sessions("missing-id")
+
+
+def test_record_terms_acceptance_raises_when_user_missing(db):
+    with pytest.raises(UserError, match="User not found"):
+        record_terms_acceptance("missing-id", "2027-01-15")
 
 
 def test_change_password_treats_missing_user_as_wrong_password(db):

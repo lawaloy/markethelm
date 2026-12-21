@@ -140,6 +140,20 @@ def test_accept_terms_without_version_records_current_version(client, multi_user
     assert _stored()["terms_version"] == LEGAL_DOCUMENTS_VERSION
 
 
+def test_accept_terms_rejects_blank_terms_version(client, multi_user_env):
+    """An empty version is not omitted; do not record acceptance against a blank display."""
+    token = _register(client)["access_token"]
+    _set_stored_version(None)
+    response = client.post(
+        "/api/auth/accept-terms",
+        headers=_auth(token),
+        json={"accepted_terms": True, "terms_version": ""},
+    )
+    assert response.status_code == 409
+    assert _stored()["terms_version"] is None
+    assert _stored()["terms_accepted_at"] is None
+
+
 @pytest.mark.parametrize(
     "body",
     [
