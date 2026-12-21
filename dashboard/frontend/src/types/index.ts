@@ -319,6 +319,10 @@ export interface User {
   email_verified?: boolean;
   terms_version?: string | null;
   terms_accepted_at?: string | null;
+  /** Version of the Terms and Privacy Policy the server currently serves. */
+  current_terms_version?: string;
+  /** True when the account has not accepted `current_terms_version`. */
+  requires_terms_reacceptance?: boolean;
 }
 
 export type LegalDocumentKind = 'terms' | 'privacy';
@@ -342,6 +346,14 @@ export interface RegisterRequest {
   password: string;
   accept_terms: boolean;
   terms_version?: string;
+  invite_code?: string;
+}
+
+/** Public closed-pilot flags from `GET /api/auth/sign-up`; never includes the code or allowlist. */
+export interface SignUpStatus {
+  closed_pilot: boolean;
+  invite_code_enabled: boolean;
+  invite_code_required: boolean;
 }
 
 export interface AuthResponse {

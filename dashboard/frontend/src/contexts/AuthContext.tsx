@@ -9,7 +9,14 @@ interface AuthContextType {
   multiUserEnabled: boolean;
   login: (email: string, password: string) => Promise<void>;
   /** Sign-up always sends explicit terms acceptance; termsVersion is the version shown. */
-  register: (email: string, password: string, termsVersion?: string) => Promise<void>;
+  register: (
+    email: string,
+    password: string,
+    termsVersion?: string,
+    inviteCode?: string,
+  ) => Promise<void>;
+  /** Record acceptance of the displayed legal version and update the signed-in user. */
+  acceptTerms: (termsVersion?: string) => Promise<void>;
   logout: () => Promise<void>;
   clearSession: () => void;
 }
@@ -106,16 +113,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setMultiUserEnabled(true);
   }, []);
 
-  const register = useCallback(async (email: string, password: string, termsVersion?: string) => {
-    const { data } = await authApi.register({
-      email,
-      password,
-      accept_terms: true,
-      ...(termsVersion ? { terms_version: termsVersion } : {}),
-    });
-    setAuthToken(data.access_token);
-    setUser(data.user);
-    setMultiUserEnabled(true);
+  const register = useCallback(
+    async (email: string, password: string, termsVersion?: string, inviteCode?: string) => {
+      const { data } = await authApi.register({
+        email,
+        password,
+        accept_terms: true,
+        ...(termsVersion ? { terms_version: termsVersion } : {}),
+        ...(inviteCode ? { invite_code: inviteCode } : {}),
+      });
+      setAuthToken(data.access_token);
+      setUser(data.user);
+      setMultiUserEnabled(true);
+    },
+    [],
+  );
+
+  const acceptTerms = useCallback(async (termsVersion?: string) => {
+    const { data } = await authApi.acceptTerms(termsVersion);
+    setUser(data);
   }, []);
 
   const logout = useCallback(async () => {
@@ -143,7 +159,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, multiUserEnabled, login, register, logout, clearSession }}
+      value={{
+        user,
+        loading,
+        multiUserEnabled,
+        login,
+        register,
+        acceptTerms,
+        logout,
+        clearSession,
+      }}
     >
       {children}
     </AuthContext.Provider>

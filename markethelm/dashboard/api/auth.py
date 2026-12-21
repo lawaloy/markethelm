@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 import markethelm.dashboard.auth as auth
 from markethelm.dashboard.account_email import send_account_email
+from markethelm.dashboard.pilot_access import CLOSED_PILOT_MESSAGE, load_pilot_gate
 from markethelm.legal import LEGAL_DOCUMENTS_VERSION
 from markethelm.storage.account_tokens import (
     RESET_PASSWORD,
@@ -31,6 +32,7 @@ from markethelm.storage.users import (
     get_user_by_email,
     get_user_by_id,
     mark_email_verified,
+    record_terms_acceptance,
     revoke_user_sessions,
     update_password,
 )
@@ -45,6 +47,8 @@ class RegisterRequest(BaseModel):
     accept_terms: bool = False
     # Version the client displayed; when sent it must match what the server serves.
     terms_version: Optional[str] = Field(default=None, max_length=64)
+    # Closed-pilot invite code, checked only when MARKETHELM_PILOT_INVITE_CODE is set.
+    invite_code: Optional[str] = Field(default=None, max_length=256)
 
 
 class LoginRequest(BaseModel):
@@ -65,6 +69,8 @@ class UserResponse(BaseModel):
     email_verified: bool = False
     terms_version: Optional[str] = None
     terms_accepted_at: Optional[str] = None
+    current_terms_version: str = LEGAL_DOCUMENTS_VERSION
+    requires_terms_reacceptance: bool = False
 
 
 class EmailRequest(BaseModel):
@@ -86,6 +92,19 @@ class MessageResponse(BaseModel):
 class ChangePasswordRequest(BaseModel):
     current_password: str = Field(..., max_length=MAX_PASSWORD_LENGTH)
     new_password: str = Field(..., min_length=8, max_length=MAX_PASSWORD_LENGTH)
+
+
+class SignUpStatusResponse(BaseModel):
+    closed_pilot: bool
+    invite_code_enabled: bool
+    invite_code_required: bool
+
+
+class AcceptTermsRequest(BaseModel):
+    # Re-acceptance, like sign-up, requires an explicit confirmation.
+    accepted_terms: bool = False
+    # Version the client displayed; when sent it must match what the server serves.
+    terms_version: Optional[str] = Field(default=None, max_length=64)
 
 
 class DeleteAccountRequest(BaseModel):
@@ -110,12 +129,28 @@ def _send_token(user: dict, purpose: str) -> bool:
     return False
 
 
+def _with_terms_status(user: dict) -> dict:
+    """Add the current legal version and whether *user* must accept it (again)."""
+    return {
+        **user,
+        "current_terms_version": LEGAL_DOCUMENTS_VERSION,
+        "requires_terms_reacceptance": user.get("terms_version") != LEGAL_DOCUMENTS_VERSION,
+    }
+
+
 def _require_multi_user() -> None:
     if not database_enabled():
         raise HTTPException(
             status_code=501,
             detail="Multi-user mode is disabled. Set MARKETHELM_DATABASE_URL to enable.",
         )
+
+
+@router.get("/sign-up", response_model=SignUpStatusResponse)
+async def sign_up_status() -> SignUpStatusResponse:
+    """Public closed-pilot flags for the sign-up form (never the code or allowlist)."""
+    _require_multi_user()
+    return SignUpStatusResponse(**load_pilot_gate().public_status())
 
 
 @router.post("/register", response_model=AuthResponse)
@@ -131,6 +166,8 @@ async def register(body: RegisterRequest, background_tasks: BackgroundTasks) -> 
             status_code=409,
             detail="The Terms of Service or Privacy Policy changed. Review them and try again.",
         )
+    if not load_pilot_gate().allows(body.email, body.invite_code):
+        raise HTTPException(status_code=403, detail=CLOSED_PILOT_MESSAGE)
     init_database()
     # Fail before create_user so a missing/short AUTH_SECRET cannot orphan an account
     # that then blocks retry with "email already exists".
@@ -148,7 +185,7 @@ async def register(body: RegisterRequest, background_tasks: BackgroundTasks) -> 
         token = create_access_token(user["id"], session_version=user["session_version"])
     except AuthError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
-    return AuthResponse(access_token=token, user=user)
+    return AuthResponse(access_token=token, user=_with_terms_status(user))
 
 
 @router.post("/login", response_model=AuthResponse)
@@ -165,7 +202,7 @@ async def login(body: LoginRequest) -> AuthResponse:
         token = create_access_token(user["id"], session_version=full_user["session_version"])
     except AuthError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
-    return AuthResponse(access_token=token, user=full_user)
+    return AuthResponse(access_token=token, user=_with_terms_status(full_user))
 
 
 @router.post("/verify-email/request", response_model=MessageResponse)
@@ -225,7 +262,32 @@ async def me(authorization: Optional[str] = Header(default=None)) -> UserRespons
     user = get_user_by_id(user_id)
     if not user:
         raise HTTPException(status_code=401, detail="User not found.")
-    return UserResponse(**user)
+    return UserResponse(**_with_terms_status(user))
+
+
+@router.post("/accept-terms", response_model=UserResponse)
+async def accept_terms(
+    body: AcceptTermsRequest,
+    authorization: Optional[str] = Header(default=None),
+) -> UserResponse:
+    """Record acceptance of the current Terms of Service and Privacy Policy."""
+    _require_multi_user()
+    user_id = await auth.require_user_id(authorization)
+    if not body.accepted_terms:
+        raise HTTPException(
+            status_code=400,
+            detail="Accept the Terms of Service and Privacy Policy to continue.",
+        )
+    if body.terms_version is not None and body.terms_version != LEGAL_DOCUMENTS_VERSION:
+        raise HTTPException(
+            status_code=409,
+            detail="The Terms of Service or Privacy Policy changed. Review them and try again.",
+        )
+    record_terms_acceptance(user_id, LEGAL_DOCUMENTS_VERSION)
+    user = get_user_by_id(user_id)
+    if not user:
+        raise HTTPException(status_code=401, detail="User not found.")
+    return UserResponse(**_with_terms_status(user))
 
 
 @router.post("/logout", response_model=MessageResponse)

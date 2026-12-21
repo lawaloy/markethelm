@@ -195,6 +195,17 @@ def get_user_by_email(email: str) -> Optional[Dict[str, Any]]:
     }
 
 
+def record_terms_acceptance(user_id: str, terms_version: str) -> None:
+    """Record that *user_id* accepted *terms_version* now."""
+    with get_connection() as conn:
+        updated = conn.execute(
+            "UPDATE users SET terms_version = ?, terms_accepted_at = ? WHERE id = ?",
+            (terms_version, datetime.now(timezone.utc).isoformat(), user_id),
+        )
+        if updated.rowcount != 1:
+            raise UserError("User not found.")
+
+
 def update_password(user_id: str, password: str) -> None:
     password_hash = _hash_password(password)
     with get_connection() as conn:
