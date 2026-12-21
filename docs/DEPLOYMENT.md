@@ -22,6 +22,83 @@ by both application processes.
 the database is unavailable or migrations are incomplete and includes the latest
 worker heartbeat when one exists.
 
+<a id="deploying-on-railway"></a>
+<details>
+<summary><b>Deploying on Railway</b></summary>
+
+`.railway/railway.ts` describes the hosted staging project in Railway's
+Infrastructure as Code format: managed PostgreSQL, a `web` service (API +
+dashboard), an `alert-worker` service, and a `market-collector` cron service.
+All three app services build `Dockerfile.web`, the same image as
+`docker-compose.staging.yml`. The older `railway.json` / `railway.toml` Config as
+Code is deprecated, and new services cannot use it.
+
+1. Install the [Railway CLI](https://docs.railway.com/cli) (5.42.1 or newer) and
+   the `railway` npm package it uses to read the file, then sign in:
+
+   ```bash
+   npm install railway
+   railway login
+   ```
+
+2. In Railway, create an empty project, then link this checkout to it with
+   `railway link`.
+3. Preview and create the resources:
+
+   ```bash
+   railway config plan
+   railway config apply
+   ```
+
+   This creates the `Postgres` database plus the `web`, `alert-worker`, and
+   `market-collector` services. Confirm the database runs PostgreSQL 16 (check
+   its image tag in the dashboard).
+4. Set variables in the dashboard. The file leaves variables unmanaged
+   (`variables: { managed: false }`), so later applies never overwrite or delete
+   them. On `web`, `alert-worker`, and `market-collector`, set the values from
+   `.env.staging.example`, including `MARKETHELM_AUTH_SECRET`, `FINNHUB_API_KEY`,
+   the email provider settings, the closed-pilot `MARKETHELM_PILOT_*` gate, and
+   the `MARKETHELM_OPERATOR_*` legal details. Shared variables are convenient
+   for values all three services need. Add:
+
+   - `MARKETHELM_DATABASE_URL=${{Postgres.DATABASE_URL}}` (the private URL;
+     `postgresql://` and `postgres://` both work).
+   - `DATA_DIR=/var/lib/markethelm/data`.
+   - `MARKETHELM_TRUSTED_PROXY_CIDRS` for Railway's proxy. Check the peer
+     address in the deploy logs and keep the list as narrow as possible.
+
+   Do not set `PORT`; Railway sets it and `Dockerfile.web` listens on it.
+5. Generate a public domain for `web` (or add the staging custom domain), then
+   set `MARKETHELM_PUBLIC_URL` and `CORS_ORIGINS` to that HTTPS origin and
+   redeploy.
+6. Verify:
+   - `/health/live` and `/health/ready` return 200. Readiness also confirms the
+     database is reachable and migrations finished; migrations run when the app
+     starts, so there is no separate migration step.
+   - `alert-worker` logs show alert checks, and `/health/worker` reports a fresh
+     heartbeat.
+   - After setting `MARKETHELM_MARKET_REFRESH_ENABLED=true`, the collector runs
+     every 15 minutes (UTC) with `markethelm collect-market-data` and exits.
+     Trigger one with `railway cron run --service market-collector`.
+   - Run `scripts/staging_acceptance.py` against the public URL
+     ([acceptance harness](#staging-acceptance-harness)).
+
+Railway volumes attach to one service, so there is no shared `DATA_DIR` volume.
+In hosted mode alerts, market bars, and collector state live in PostgreSQL, and
+`DATA_DIR` only holds per-service scratch files.
+
+**Evidence archive bucket (optional):** create a Railway Storage Bucket and copy
+its credentials into the GitHub repository settings used by `schedule.yml`:
+`BUCKET` to `MARKETHELM_EVIDENCE_BUCKET`, `ENDPOINT` to
+`MARKETHELM_EVIDENCE_ENDPOINT_URL`, `REGION` to `MARKETHELM_EVIDENCE_REGION`, and
+`ACCESS_KEY_ID` / `SECRET_ACCESS_KEY` to the matching
+`MARKETHELM_EVIDENCE_*` secrets. See
+[Projection evidence archive](#projection-evidence-archive).
+
+---
+
+</details>
+
 <a id="scheduled-market-data"></a>
 <details>
 <summary><b>Scheduled hosted market-data collection</b></summary>
@@ -274,9 +351,10 @@ file; use the selected platform's secret manager.
 <details>
 <summary><b>2. Add and provision the target deployment</b></summary>
 
-- [ ] Add provider-specific deployment configuration or infrastructure-as-code;
-      the checked-in compose stack is the portable reference, not proof of a managed
-      deployment.
+- [x] Add provider-specific deployment configuration: Railway Infrastructure as
+      Code is checked in at `.railway/railway.ts`
+      ([Deploying on Railway](#deploying-on-railway)). The compose stack remains
+      the portable reference.
 - [ ] Provision secret storage and inject credentials without committing them.
 - [ ] Provision persistent shared `DATA_DIR` storage for the API and worker.
 - [ ] Deploy the same reviewed application image as separate API and worker
