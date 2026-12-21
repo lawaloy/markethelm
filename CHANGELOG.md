@@ -23,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   until they accept the current Terms and Privacy Policy or sign out.
   `/api/auth/me` reports `requires_terms_reacceptance`, and
   `POST /api/auth/accept-terms` records the acceptance.
+- **Railway deployment config:** `.railway/railway.ts` declares hosted staging on
+  Railway (managed PostgreSQL, `web`, `alert-worker`, and a `market-collector`
+  cron service). `Dockerfile.web` listens on `$PORT` when the platform sets it
+  and still defaults to 8000. See
+  [Deploying on Railway](docs/DEPLOYMENT.md#deploying-on-railway).
 
 ### Not yet shipped
 
