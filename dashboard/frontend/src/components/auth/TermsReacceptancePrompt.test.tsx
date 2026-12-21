@@ -94,8 +94,8 @@ describe('TermsReacceptancePrompt', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('steps aside on the legal pages so the documents can be read', () => {
-    renderPrompt('/terms');
+  it.each(['/terms', '/privacy'])('steps aside on %s so the documents can be read', (path) => {
+    renderPrompt(path);
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
