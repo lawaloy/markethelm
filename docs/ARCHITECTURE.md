@@ -176,10 +176,12 @@ are not implemented.
 
 Quotes, projections, and daily summaries are stored durably in `market_bars`, `projections`, and `daily_summaries` (application database when `MARKETHELM_DATABASE_URL` is set, otherwise the `DATA_DIR` sidecar); only optional Markdown reports remain files.
 
-Paper accounts, positions, and risk decision records exist only in the hosted
-application database. They are disabled by default and have no order submission
-path. A later order service must recheck risk and reserve funds atomically;
-a recorded positive risk decision alone cannot authorize an order.
+Paper accounts, positions, risk decisions, simulated orders, and fills exist only
+in the hosted application database. They are disabled by default. Trusted
+backend code can execute immediate-fill paper orders after reconciling the fill
+ledger and rechecking risk in one transaction. There is no customer order API
+or broker submission path; a recorded positive risk decision alone cannot
+authorize an order.
 
 </details>
 

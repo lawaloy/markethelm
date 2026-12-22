@@ -132,8 +132,8 @@ def record_paper_risk_decision(
 ) -> RiskDecision:
     """Evaluate against one user's stored state and append a decision atomically.
 
-    A positive result is not an order authorization. The future order service
-    must recheck risk while reserving funds and creating an order in one transaction.
+    A positive result is not an order authorization. The paper execution path
+    rechecks risk while creating an order and fill in one transaction.
     """
     evaluated_at = now or datetime.now(timezone.utc)
     if evaluated_at.tzinfo is None or evaluated_at.utcoffset() is None:
