@@ -222,7 +222,7 @@ class TestDatabaseMigrations:
             }
 
         assert migration["version"] == LATEST_SCHEMA_VERSION
-        assert migration["name"] == "user_onboarding"
+        assert migration["name"] == "paper_orders_and_fills"
         assert migration["applied_at"]
         assert {
             "users",
@@ -234,6 +234,8 @@ class TestDatabaseMigrations:
             "paper_accounts",
             "paper_positions",
             "paper_risk_decisions",
+            "paper_orders",
+            "paper_fills",
         }.issubset(tables)
 
     def test_existing_unversioned_database_is_upgraded_without_data_loss(

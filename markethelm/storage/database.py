@@ -330,6 +330,52 @@ _MIGRATIONS = (
 )""",
         ),
     ),
+    Migration(
+        version=13,
+        name="paper_orders_and_fills",
+        statements=(
+            "ALTER TABLE paper_accounts ADD COLUMN starting_cash TEXT",
+            "ALTER TABLE paper_accounts ADD COLUMN loss_session TEXT",
+            "ALTER TABLE paper_positions ADD COLUMN average_cost TEXT",
+            "ALTER TABLE paper_positions ADD COLUMN mark_price TEXT",
+            "ALTER TABLE paper_positions ADD COLUMN mark_at TEXT",
+            """CREATE TABLE paper_orders (
+    order_id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    proposal_id TEXT NOT NULL,
+    symbol TEXT NOT NULL,
+    side TEXT NOT NULL CHECK (side IN ('BUY', 'SELL')),
+    quantity TEXT NOT NULL,
+    reference_price TEXT NOT NULL,
+    quote_at TEXT NOT NULL,
+    strategy_version TEXT NOT NULL,
+    placed_at TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status = 'filled'),
+    UNIQUE (user_id, proposal_id),
+    UNIQUE (user_id, order_id),
+    FOREIGN KEY (user_id, proposal_id)
+        REFERENCES paper_risk_decisions(user_id, proposal_id)
+)""",
+            """CREATE TABLE paper_fills (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    order_id TEXT NOT NULL,
+    symbol TEXT NOT NULL,
+    side TEXT NOT NULL CHECK (side IN ('BUY', 'SELL')),
+    quantity TEXT NOT NULL,
+    price TEXT NOT NULL,
+    marks_json TEXT NOT NULL,
+    realized_pnl TEXT NOT NULL,
+    filled_at TEXT NOT NULL,
+    UNIQUE (user_id, order_id),
+    FOREIGN KEY (user_id, order_id) REFERENCES paper_orders(user_id, order_id) ON DELETE CASCADE
+)""",
+            """CREATE INDEX idx_paper_orders_user_time
+    ON paper_orders(user_id, placed_at DESC)""",
+            """CREATE INDEX idx_paper_fills_user_time
+    ON paper_fills(user_id, filled_at DESC)""",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = _MIGRATIONS[-1].version

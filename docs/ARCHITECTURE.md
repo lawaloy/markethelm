@@ -15,7 +15,7 @@ markethelm/
 |   |-- services/                   # Finnhub client, index/screening/data fetch
 |   |-- analysis/                   # Market analysis, projections, summaries
 |   |-- storage/                    # Files, SQLite/PostgreSQL, sessions, migrations
-|   |-- trading/                    # Proposed-trade risk decisions; no execution
+|   |-- trading/                    # Deterministic proposed-trade risk decisions
 |   |-- workflows/                  # Reusable tracker orchestration
 |   |-- alerts/                     # Rules, workers, channels, delivery status
 |   |-- cli/                        # `markethelm` command presentation
@@ -176,10 +176,12 @@ are not implemented.
 
 Quotes, projections, and daily summaries are stored durably in `market_bars`, `projections`, and `daily_summaries` (application database when `MARKETHELM_DATABASE_URL` is set, otherwise the `DATA_DIR` sidecar); only optional Markdown reports remain files.
 
-Paper accounts, positions, and risk decision records exist only in the hosted
-application database. They are disabled by default and have no order submission
-path. A later order service must recheck risk and reserve funds atomically;
-a recorded positive risk decision alone cannot authorize an order.
+Paper accounts, positions, risk decisions, simulated orders, and fills exist only
+in the hosted application database. They are disabled by default. Trusted
+backend code can execute immediate-fill paper orders after reconciling the fill
+ledger and rechecking risk in one transaction. There is no customer order API
+or broker submission path; a recorded positive risk decision alone cannot
+authorize an order.
 
 </details>
 
@@ -224,7 +226,9 @@ and authorization of tenant data; it does not change the shared market-data mode
 - Quotes and dashboard data are batch/refresh based, not WebSocket streams.
 - Managed PostgreSQL, provider delivery, ingress, backups, and restore need staging
   verification even though adapters and tests exist.
-- There is no broker API, order model, or automated execution path.
+- An internal paper order and immediate-fill ledger exists, with account-scoped
+  reconciliation before each order. There is no broker API, customer order
+  endpoint, intraday orchestrator, or automated execution path.
 
 </details>
 
