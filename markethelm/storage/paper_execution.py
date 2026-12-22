@@ -65,7 +65,7 @@ def _replay(
     if account["starting_cash"] is None:
         raise PaperStateMismatch("Paper account has not been funded through the simulator")
     cash = _money(account["starting_cash"])
-    if cash < 0:
+    if cash <= 0:
         raise PaperStateMismatch("Invalid starting cash")
     positions: dict[str, dict[str, Any]] = {}
     loss = Decimal("0")

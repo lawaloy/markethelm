@@ -35,6 +35,7 @@ from markethelm.storage.forecast_ledger import (
 from markethelm.storage.health import latest_worker_heartbeat, record_worker_heartbeat
 from markethelm.storage.market_bars import list_market_bar_dates, upsert_market_bars
 from markethelm.storage.market_refresh import claim_run, finish_run, load_state
+from markethelm.storage.paper_activity import list_paper_orders, read_paper_portfolio
 from markethelm.storage.paper_execution import (
     execute_paper_order,
     fund_paper_account,
@@ -86,6 +87,10 @@ def test_postgresql_paper_fill_reconciles_and_is_tenant_scoped(postgresql_databa
     assert execute_paper_order(first, proposal, market_open=True, now=NOW).decision.approved
     assert paper_portfolio(first)["cash"] == Decimal("250")
     assert paper_portfolio(second)["cash"] == Decimal("300")
+    assert read_paper_portfolio(first, now=NOW)["positions"][0]["symbol"] == "AAPL"
+    assert read_paper_portfolio(second, now=NOW)["positions"] == []
+    assert [order["symbol"] for order in list_paper_orders(first)] == ["AAPL"]
+    assert list_paper_orders(second) == []
     with pytest.raises(DuplicateProposal):
         execute_paper_order(first, proposal, market_open=True, now=NOW)
 

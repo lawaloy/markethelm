@@ -210,7 +210,8 @@ FastAPI groups routes by concern:
 - background refresh start/status/cancel;
 - alert configuration, quotes, execution, tests, and delivery status;
 - registration, sessions, verification, recovery, and account controls; and
-- authenticated, read-only paper risk decision history; and
+- authenticated, read-only paper risk decisions, verified portfolio, and recent
+  simulated order/fill history; and
 - liveness, readiness, worker health, and metrics.
 
 File mode preserves the original operator workflow. Hosted mode changes ownership

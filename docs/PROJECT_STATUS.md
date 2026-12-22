@@ -90,7 +90,7 @@ real email delivery, DNS, TLS, backups, and restore procedures require staging.
 | Accounts and tenant isolation | **Shipped and tested**                       | Registration with recorded terms acceptance, login/logout, bearer sessions, email verification, password reset/change, account deletion, per-user alert data                                      | Legal review of the draft terms and privacy policy, account export, support tooling       |
 | Hosted persistence            | **Shipped; operational verification needed** | SQLite/PostgreSQL adapter, versioned migrations (incl. `market_bars`), durable dashboard/alert reads, legacy snapshot backfill, queue/orchestrator, and automated container backup/restore drills | Run and verify the legacy backfill per environment; managed PostgreSQL snapshot/PITR, pooling/TLS, and failover sign-off |
 | Production controls           | **Shipped; operational verification needed** | Rate limiting, trusted-proxy handling, health/metrics, ingress/tenant acceptance, bounded capacity baseline, retention and incident runbooks                                                      | Connect a real staging ingress/provider/monitor and record external sign-off evidence                                    |
-| Autonomous trading            | **Not implemented**                          | Account-scoped risk decisions and an internal immediate-fill paper simulator with ledger reconciliation exist; no autonomous loop or broker connection | Intraday data and loop, hosted paper validation, broker integration |
+| Autonomous trading            | **Not implemented**                          | Account-scoped risk decisions, an internal immediate-fill paper simulator, ledger reconciliation, and read-only account activity API exist; no autonomous loop or broker connection | Intraday data and loop, hosted paper validation, broker integration |
 
 </details>
 
@@ -283,7 +283,8 @@ not depend on an AI-generated summary or an unqualified projection being availab
    fill, and reason. Exercise the logic with local replay, then verify the same
    path end to end in a hosted environment with a permitted intraday provider
    and simulated accounts. Risk checks now read account-scoped paper state and
-   persist decisions, with a protected read-only history API. New accounts are
+   persist decisions, with protected read-only decision, portfolio, and recent
+   order/fill history APIs. New accounts are
    disabled by default. Trusted backend code can fund a fresh paper account,
    enable its controls, and submit an immediate-fill simulated order. Each fill
    uses the supplied reference price with no slippage or fees. Cash, positions,
