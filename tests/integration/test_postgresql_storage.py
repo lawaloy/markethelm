@@ -35,6 +35,12 @@ from markethelm.storage.forecast_ledger import (
 from markethelm.storage.health import latest_worker_heartbeat, record_worker_heartbeat
 from markethelm.storage.market_bars import list_market_bar_dates, upsert_market_bars
 from markethelm.storage.market_refresh import claim_run, finish_run, load_state
+from markethelm.storage.paper_execution import (
+    execute_paper_order,
+    fund_paper_account,
+    paper_portfolio,
+    set_paper_controls,
+)
 from markethelm.storage.paper_trading import (
     DuplicateProposal,
     list_paper_risk_decisions,
@@ -59,6 +65,29 @@ from markethelm.trading.risk import TradeProposal
 from tests.helpers.forecasts import LATER, NOW, outcome, projection, stock
 
 pytestmark = pytest.mark.integration
+
+
+def test_postgresql_paper_fill_reconciles_and_is_tenant_scoped(postgresql_database):
+    init_database()
+    first = create_user("paper-fill-pg-one@example.com", "password123")["id"]
+    second = create_user("paper-fill-pg-two@example.com", "password123")["id"]
+    for user_id in (first, second):
+        fund_paper_account(user_id, Decimal("300"), now=NOW)
+        set_paper_controls(user_id, trading_enabled=True, kill_switch=False)
+    proposal = TradeProposal(
+        proposal_id="pg-fill-1",
+        symbol="AAPL",
+        side="BUY",
+        quantity=Decimal("1"),
+        reference_price=Decimal("50"),
+        quote_at=NOW,
+        strategy_version="pg-test-v1",
+    )
+    assert execute_paper_order(first, proposal, market_open=True, now=NOW).decision.approved
+    assert paper_portfolio(first)["cash"] == Decimal("250")
+    assert paper_portfolio(second)["cash"] == Decimal("300")
+    with pytest.raises(DuplicateProposal):
+        execute_paper_order(first, proposal, market_open=True, now=NOW)
 
 
 def test_postgresql_paper_decisions_are_tenant_scoped_and_disabled_by_default(

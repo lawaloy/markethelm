@@ -15,7 +15,7 @@ markethelm/
 |   |-- services/                   # Finnhub client, index/screening/data fetch
 |   |-- analysis/                   # Market analysis, projections, summaries
 |   |-- storage/                    # Files, SQLite/PostgreSQL, sessions, migrations
-|   |-- trading/                    # Proposed-trade risk decisions; no execution
+|   |-- trading/                    # Deterministic proposed-trade risk decisions
 |   |-- workflows/                  # Reusable tracker orchestration
 |   |-- alerts/                     # Rules, workers, channels, delivery status
 |   |-- cli/                        # `markethelm` command presentation
@@ -224,7 +224,9 @@ and authorization of tenant data; it does not change the shared market-data mode
 - Quotes and dashboard data are batch/refresh based, not WebSocket streams.
 - Managed PostgreSQL, provider delivery, ingress, backups, and restore need staging
   verification even though adapters and tests exist.
-- There is no broker API, order model, or automated execution path.
+- An internal paper order and immediate-fill ledger exists, with account-scoped
+  reconciliation before each order. There is no broker API, customer order
+  endpoint, intraday orchestrator, or automated execution path.
 
 </details>
 
