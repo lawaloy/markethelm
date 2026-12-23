@@ -72,7 +72,8 @@ def test_default_observe_mode_records_evidence_without_order(users):
     assert list_paper_orders(first) == []
     with get_connection() as conn:
         row = conn.execute(
-            "SELECT input_json, status FROM paper_decision_cycles WHERE user_id = ? AND cycle_id = ?",
+            "SELECT input_json, status FROM paper_decision_cycles "
+            "WHERE user_id = ? AND cycle_id = ?",
             (first, "cycle-1"),
         ).fetchone()
     assert row["status"] == "completed"
