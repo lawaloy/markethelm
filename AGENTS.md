@@ -13,10 +13,10 @@ No external database is required in local mode — quotes, projections, and summ
 
 ### Running services
 
-| Service         | Command                                | Port | Notes                                                   |
-| --------------- | -------------------------------------- | ---- | ------------------------------------------------------- |
-| FastAPI backend | `markethelm-web` | 8000 | Serves API + built SPA from `markethelm/dashboard/static/` |
-| Vite dev server | `cd dashboard/frontend && npm run dev` | 3000 | Proxies `/api` to backend; use for frontend hot-reload  |
+| Service         | Command                                | Port | Notes                                                      |
+| --------------- | -------------------------------------- | ---- | ---------------------------------------------------------- |
+| FastAPI backend | `markethelm-web`                       | 8000 | Serves API + built SPA from `markethelm/dashboard/static/` |
+| Vite dev server | `cd dashboard/frontend && npm run dev` | 3000 | Proxies `/api` to backend; use for frontend hot-reload     |
 
 Start the backend **before** the Vite dev server. Use `python3` (not `python`) — the system does not have a `python` symlink.
 
@@ -28,6 +28,12 @@ See CI in `.github/workflows/python-app.yml` and `.github/workflows/pr-e2e.yml`.
 - **Tests**: `pytest tests/ -v --ignore=tests/integration/test_postgresql_storage.py` (database-free suite; no API key needed)
 - **PostgreSQL integration**: set `MARKETHELM_POSTGRES_TEST_URL`, then run `pytest tests/integration/test_postgresql_storage.py -v`
 - **Frontend build**: `cd dashboard/frontend && npm run build` (outputs to `markethelm/dashboard/static/`)
+
+Pytest is configured to delete `tmp_path` data when a test process exits. Do not
+pass `--basetemp`; an explicitly supplied base directory bypasses that cleanup.
+If the default OS temp location is inaccessible, set `PYTEST_DEBUG_TEMPROOT` to
+a writable location outside the repository, then verify that pytest removed its
+numbered test directory after the run.
 
 ### Opening pull requests
 
