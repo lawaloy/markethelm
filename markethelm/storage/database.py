@@ -376,6 +376,25 @@ _MIGRATIONS = (
     ON paper_fills(user_id, filled_at DESC)""",
         ),
     ),
+    Migration(
+        version=14,
+        name="paper_decision_cycles",
+        statements=(
+            """CREATE TABLE paper_decision_cycles (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    cycle_id TEXT NOT NULL,
+    input_hash TEXT NOT NULL,
+    input_json TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('pending', 'completed')),
+    outcome_json TEXT,
+    created_at TEXT NOT NULL,
+    completed_at TEXT,
+    PRIMARY KEY (user_id, cycle_id)
+)""",
+            """CREATE INDEX idx_paper_decision_cycles_user_time
+    ON paper_decision_cycles(user_id, created_at DESC)""",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = _MIGRATIONS[-1].version

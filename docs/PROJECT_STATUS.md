@@ -90,7 +90,7 @@ real email delivery, DNS, TLS, backups, and restore procedures require staging.
 | Accounts and tenant isolation | **Shipped and tested**                       | Registration with recorded terms acceptance, login/logout, bearer sessions, email verification, password reset/change, account deletion, per-user alert data                                      | Legal review of the draft terms and privacy policy, account export, support tooling       |
 | Hosted persistence            | **Shipped; operational verification needed** | SQLite/PostgreSQL adapter, versioned migrations (incl. `market_bars`), durable dashboard/alert reads, legacy snapshot backfill, queue/orchestrator, and automated container backup/restore drills | Run and verify the legacy backfill per environment; managed PostgreSQL snapshot/PITR, pooling/TLS, and failover sign-off |
 | Production controls           | **Shipped; operational verification needed** | Rate limiting, trusted-proxy handling, health/metrics, ingress/tenant acceptance, bounded capacity baseline, retention and incident runbooks                                                      | Connect a real staging ingress/provider/monitor and record external sign-off evidence                                    |
-| Autonomous trading            | **Not implemented**                          | Account-scoped risk decisions, an internal immediate-fill paper simulator, ledger reconciliation, and read-only account activity API exist; no autonomous loop or broker connection | Intraday data and loop, hosted paper validation, broker integration |
+| Autonomous trading            | **Not implemented**                          | Account-scoped risk decisions, paper fills and reconciliation, read-only account activity, and a provider-independent audited decision cycle exist; no timed autonomous loop or broker connection | Intraday data, versioned strategy, hosted loop validation, broker integration |
 
 </details>
 
@@ -262,7 +262,7 @@ section records the intended order of work. It is a plan, not an implementation 
 <details open>
 <summary><b>Autonomous trading milestones</b></summary>
 
-**Status: account-scoped risk checks and an internal paper order simulator implemented; autonomous loop not implemented.**
+**Status: account-scoped risk checks, paper fills, and audited decision cycles implemented; timed autonomous loop not implemented.**
 The goal is a system that monitors, analyzes, decides, and eventually trades on
 a user's behalf more than once per day. Existing daily projections can inform a
 decision but are not, by themselves, validated trade signals. This loop must
@@ -290,8 +290,14 @@ not depend on an AI-generated summary or an unqualified projection being availab
    uses the supplied reference price with no slippage or fees. Cash, positions,
    average cost, and realized loss are checked against the fill ledger before
    another order; mismatches stop execution. There is no customer order API,
-   intraday orchestrator, or hosted provider validation yet. No real order is
-   sent in this milestone.
+   scheduled intraday runner, or hosted provider validation yet. The
+   provider-independent decision cycle accepts timestamped quote observations
+   and a versioned strategy intent with evidence and an uncertainty note.
+   Its default mode records evidence without trading; paper mode passes the
+   intent through the existing risk and fill service. Cycle IDs make retries
+   idempotent, including recovery after a fill but before cycle completion.
+   This is an orchestration boundary, not a validated strategy or live feed.
+   No real order is sent in this milestone.
 3. **Evaluate the paper system.** Measure outcomes after costs and slippage,
    compare against simple baselines, and test failure cases such as feed loss,
    retries, restarts, duplicate events, and risk-limit breaches. Keep strategy
