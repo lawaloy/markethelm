@@ -63,9 +63,56 @@ from markethelm.storage.users import (
     get_user_by_id,
 )
 from markethelm.trading.risk import TradeProposal
+from markethelm.workflows.paper_decision import (
+    QuoteObservation,
+    StrategyIntent,
+    run_paper_cycle,
+)
 from tests.helpers.forecasts import LATER, NOW, outcome, projection, stock
 
 pytestmark = pytest.mark.integration
+
+
+def test_postgresql_paper_cycle_is_durable_and_idempotent(postgresql_database):
+    init_database()
+    first = create_user("paper-cycle-pg-one@example.com", "password123")["id"]
+    second = create_user("paper-cycle-pg-two@example.com", "password123")["id"]
+    observed_at = datetime(2026, 11, 20, 15, tzinfo=timezone.utc)
+    for user_id in (first, second):
+        fund_paper_account(user_id, Decimal("300"), now=observed_at)
+        set_paper_controls(user_id, trading_enabled=True, kill_switch=False)
+    quote = QuoteObservation("AAPL", Decimal("50"), observed_at, "test-feed", "event-1")
+    intent = StrategyIntent(
+        "AAPL",
+        "BUY",
+        Decimal("1"),
+        "Versioned test signal",
+        "Unvalidated signal",
+        {"basis": "fixture"},
+    )
+    first_result = run_paper_cycle(
+        first, "cycle-1", "test-v1", [quote], intent, mode="paper", now=observed_at
+    )
+    assert first_result.status == "filled"
+    assert (
+        run_paper_cycle(first, "cycle-1", "test-v1", [quote], intent, mode="paper", now=observed_at)
+        == first_result
+    )
+    assert paper_portfolio(first)["cash"] == Decimal("250")
+    assert paper_portfolio(second)["cash"] == Decimal("300")
+    with get_connection() as conn:
+        assert (
+            conn.execute(
+                "SELECT COUNT(*) AS n FROM paper_decision_cycles WHERE user_id = ?", (first,)
+            ).fetchone()["n"]
+            == 1
+        )
+        assert (
+            conn.execute(
+                "SELECT COUNT(*) AS n FROM paper_fills WHERE user_id = ?", (first,)
+            ).fetchone()["n"]
+            == 1
+        )
 
 
 def test_postgresql_paper_fill_reconciles_and_is_tenant_scoped(postgresql_database):

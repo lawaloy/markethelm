@@ -16,7 +16,7 @@ markethelm/
 |   |-- analysis/                   # Market analysis, projections, summaries
 |   |-- storage/                    # Files, SQLite/PostgreSQL, sessions, migrations
 |   |-- trading/                    # Deterministic proposed-trade risk decisions
-|   |-- workflows/                  # Reusable tracker orchestration
+|   |-- workflows/                  # Tracker and audited paper decision cycles
 |   |-- alerts/                     # Rules, workers, channels, delivery status
 |   |-- cli/                        # `markethelm` command presentation
 |   `-- dashboard/                  # FastAPI routes, auth, rate limits, health
@@ -182,6 +182,13 @@ backend code can execute immediate-fill paper orders after reconciling the fill
 ledger and rechecking risk in one transaction. There is no customer order API
 or broker submission path; a recorded positive risk decision alone cannot
 authorize an order.
+
+The provider-independent paper decision cycle stores timestamped observations,
+versioned strategy intent, evidence, and outcome per account and cycle ID. It
+records only by default. Paper mode can submit one proposal through the risk
+and simulator boundary; retries recover committed outcomes without a second
+fill. A scheduled runner, market-data adapter, and validated strategy are still
+needed for an autonomous hosted loop.
 
 </details>
 
