@@ -2,7 +2,7 @@
 
 **Capability inventory reviewed:** 2026-11-03 (first frozen shadow model)
 
-**Roadmap updated:** 2026-12-05 (hosted-pilot groundwork: legal pages, onboarding, evidence archive)
+**Roadmap updated:** 2026-12-22 (provider-independent quote-batch replay)
 
 This is the authoritative inventory of what MarketHelm currently ships, what is
 covered by automated tests, and what remains unfinished. Deployment instructions
@@ -80,17 +80,17 @@ real email delivery, DNS, TLS, backups, and restore procedures require staging.
 <details open>
 <summary><b>Current capability matrix</b></summary>
 
-| Area                          | Status                                       | What exists                                                                                                                                                                                       | Important remaining work                                                                                                 |
-| ----------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| CLI and daily tracker         | **Shipped and tested**                       | Index screening, quote/profile fetch, analysis, projections, durable `market_bars` storage with optional Markdown reports, and service-boundary resilience coverage                               | Live Finnhub smoke testing and full-market run reliability                                                               |
-| Web dashboard                 | **Shipped and tested**                       | Overview, movers, stock detail, summaries, historical trends, accuracy, refresh controls, exports, dark mode, and a first-run setup guide (data source, first collection, first watch)            | Route-level code splitting, saved views/watchlists, keyboard shortcuts, performance/accessibility passes                 |
-| Projection model              | **Partial**                                  | Five-session XNYS heuristic, immutable forward evaluation, a frozen ridge return shadow candidate, and deterministic retrospective diagnostics                                                    | Qualified out-of-sample baselines, evidence-led calibration changes, fundamentals/news/ML                                |
-| Historical accuracy           | **Partial**                                  | CLI, API, and dashboard share exact-session metrics; a committed scenario matrix and golden report protect evaluator semantics                                                                    | Preserve qualified real-data baselines; add risk-adjusted and longer-horizon views                                       |
-| Alerts                        | **Shipped and tested**                       | Price, RSI, and shallow compound rules, screening match, cooldowns, log/webhook/email delivery, retries, scheduled worker, delivery history, Helmtower UI                                         | Nested compounds and additional indicators; SMS/push; real-provider staging tests                                        |
-| Accounts and tenant isolation | **Shipped and tested**                       | Registration with recorded terms acceptance, login/logout, bearer sessions, email verification, password reset/change, account deletion, per-user alert data                                      | Legal review of the draft terms and privacy policy, account export, support tooling       |
-| Hosted persistence            | **Shipped; operational verification needed** | SQLite/PostgreSQL adapter, versioned migrations (incl. `market_bars`), durable dashboard/alert reads, legacy snapshot backfill, queue/orchestrator, and automated container backup/restore drills | Run and verify the legacy backfill per environment; managed PostgreSQL snapshot/PITR, pooling/TLS, and failover sign-off |
-| Production controls           | **Shipped; operational verification needed** | Rate limiting, trusted-proxy handling, health/metrics, ingress/tenant acceptance, bounded capacity baseline, retention and incident runbooks                                                      | Connect a real staging ingress/provider/monitor and record external sign-off evidence                                    |
-| Autonomous trading            | **Not implemented**                          | Account-scoped risk decisions, paper fills and reconciliation, read-only account activity, and a provider-independent audited decision cycle exist; no timed autonomous loop or broker connection | Intraday data, versioned strategy, hosted loop validation, broker integration |
+| Area                          | Status                                       | What exists                                                                                                                                                                                           | Important remaining work                                                                                                 |
+| ----------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| CLI and daily tracker         | **Shipped and tested**                       | Index screening, quote/profile fetch, analysis, projections, durable `market_bars` storage with optional Markdown reports, and service-boundary resilience coverage                                   | Live Finnhub smoke testing and full-market run reliability                                                               |
+| Web dashboard                 | **Shipped and tested**                       | Overview, movers, stock detail, summaries, historical trends, accuracy, refresh controls, exports, dark mode, and a first-run setup guide (data source, first collection, first watch)                | Route-level code splitting, saved views/watchlists, keyboard shortcuts, performance/accessibility passes                 |
+| Projection model              | **Partial**                                  | Five-session XNYS heuristic, immutable forward evaluation, a frozen ridge return shadow candidate, and deterministic retrospective diagnostics                                                        | Qualified out-of-sample baselines, evidence-led calibration changes, fundamentals/news/ML                                |
+| Historical accuracy           | **Partial**                                  | CLI, API, and dashboard share exact-session metrics; a committed scenario matrix and golden report protect evaluator semantics                                                                        | Preserve qualified real-data baselines; add risk-adjusted and longer-horizon views                                       |
+| Alerts                        | **Shipped and tested**                       | Price, RSI, and shallow compound rules, screening match, cooldowns, log/webhook/email delivery, retries, scheduled worker, delivery history, Helmtower UI                                             | Nested compounds and additional indicators; SMS/push; real-provider staging tests                                        |
+| Accounts and tenant isolation | **Shipped and tested**                       | Registration with recorded terms acceptance, login/logout, bearer sessions, email verification, password reset/change, account deletion, per-user alert data                                          | Legal review of the draft terms and privacy policy, account export, support tooling                                      |
+| Hosted persistence            | **Shipped; operational verification needed** | SQLite/PostgreSQL adapter, versioned migrations (incl. `market_bars`), durable dashboard/alert reads, legacy snapshot backfill, queue/orchestrator, and automated container backup/restore drills     | Run and verify the legacy backfill per environment; managed PostgreSQL snapshot/PITR, pooling/TLS, and failover sign-off |
+| Production controls           | **Shipped; operational verification needed** | Rate limiting, trusted-proxy handling, health/metrics, ingress/tenant acceptance, bounded capacity baseline, retention and incident runbooks                                                          | Connect a real staging ingress/provider/monitor and record external sign-off evidence                                    |
+| Autonomous trading            | **Not implemented**                          | Account-scoped risk decisions, paper fills and reconciliation, read-only account activity, audited decision cycles, and saved quote-batch replay exist; no timed autonomous loop or broker connection | Live intraday provider, versioned strategy, hosted loop validation, broker integration                                   |
 
 </details>
 
@@ -262,7 +262,7 @@ section records the intended order of work. It is a plan, not an implementation 
 <details open>
 <summary><b>Autonomous trading milestones</b></summary>
 
-**Status: account-scoped risk checks, paper fills, and audited decision cycles implemented; timed autonomous loop not implemented.**
+**Status: account-scoped risk checks, paper fills, audited decision cycles, and observation-only quote replay implemented; timed autonomous loop not implemented.**
 The goal is a system that monitors, analyzes, decides, and eventually trades on
 a user's behalf more than once per day. Existing daily projections can inform a
 decision but are not, by themselves, validated trade signals. This loop must
@@ -272,6 +272,9 @@ not depend on an AI-generated summary or an unqualified projection being availab
    update rate, symbol count, and hosted use. Ingest timestamped quotes into the
    shared store, detect stale or missing data, and respect market hours. Save
    enough events to replay decisions and test failures during development.
+   Provider-independent quote batches now preserve timestamped snapshots with
+   stable IDs in the application database. This is a storage boundary; it does
+   not ingest a live feed or update the customer dashboard.
 2. **Hosted autonomous paper-trading loop.** Run an orchestrator repeatedly
    during market hours. Strategy agents or deterministic strategies analyze
    current and saved data and emit structured proposals with
@@ -296,7 +299,10 @@ not depend on an AI-generated summary or an unqualified projection being availab
    Its default mode records evidence without trading; paper mode passes the
    intent through the existing risk and fill service. Cycle IDs make retries
    idempotent, including recovery after a fill but before cycle completion.
-   This is an orchestration boundary, not a validated strategy or live feed.
+   Saved quote batches can be replayed in event-time order through a
+   caller-supplied versioned strategy. Replay records observations only and
+   cannot mutate a paper portfolio. This is an orchestration boundary, not a
+   validated strategy or live feed.
    No real order is sent in this milestone.
 3. **Evaluate the paper system.** Measure outcomes after costs and slippage,
    compare against simple baselines, and test failure cases such as feed loss,
