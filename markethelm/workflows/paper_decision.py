@@ -100,28 +100,14 @@ def _input_json(
     strategy_version = _text(strategy_version, "strategy_version", 100)
     if mode not in {"observe", "paper"}:
         raise ValueError("mode must be observe or paper")
-    if not isinstance(observations, (list, tuple)) or not 1 <= len(observations) <= 100:
-        raise ValueError("observations must contain 1 to 100 quotes")
-    quotes: dict[str, dict[str, str]] = {}
-    for observation in observations:
-        if not isinstance(observation, QuoteObservation):
-            raise ValueError("invalid quote observation")
-        symbol = normalize_ticker(observation.symbol)
-        if symbol is None or symbol != observation.symbol or symbol in quotes:
-            raise ValueError("quote symbols must be unique normalized tickers")
-        quotes[symbol] = {
-            "symbol": symbol,
-            "price": _decimal_text(observation.price, "quote price"),
-            "observed_at": _aware(observation.observed_at, "observed_at").isoformat(),
-            "source": _text(observation.source, "source", 100),
-            "source_event_id": _text(observation.source_event_id, "source_event_id", 200),
-        }
+    quotes = canonical_quote_payload(observations)
+    quote_symbols = {quote["symbol"] for quote in quotes}
     intent_data = None
     if intent is not None:
         if not isinstance(intent, StrategyIntent):
             raise ValueError("invalid strategy intent")
         symbol = normalize_ticker(intent.symbol)
-        if symbol is None or symbol != intent.symbol or symbol not in quotes:
+        if symbol is None or symbol != intent.symbol or symbol not in quote_symbols:
             raise ValueError("intent symbol must have a quote in the cycle")
         if intent.side not in {"BUY", "SELL"}:
             raise ValueError("intent side must be BUY or SELL")
@@ -145,12 +131,33 @@ def _input_json(
             "cycle_id": cycle_id,
             "strategy_version": strategy_version,
             "mode": mode,
-            "observations": [quotes[symbol] for symbol in sorted(quotes)],
+            "observations": quotes,
             "intent": intent_data,
         },
         sort_keys=True,
         separators=(",", ":"),
     )
+
+
+def canonical_quote_payload(observations: Sequence[QuoteObservation]) -> list[dict[str, str]]:
+    """Validate and sort a quote snapshot for durable storage and decision cycles."""
+    if not isinstance(observations, (list, tuple)) or not 1 <= len(observations) <= 100:
+        raise ValueError("observations must contain 1 to 100 quotes")
+    quotes: dict[str, dict[str, str]] = {}
+    for observation in observations:
+        if not isinstance(observation, QuoteObservation):
+            raise ValueError("invalid quote observation")
+        symbol = normalize_ticker(observation.symbol)
+        if symbol is None or symbol != observation.symbol or symbol in quotes:
+            raise ValueError("quote symbols must be unique normalized tickers")
+        quotes[symbol] = {
+            "symbol": symbol,
+            "price": _decimal_text(observation.price, "quote price"),
+            "observed_at": _aware(observation.observed_at, "observed_at").isoformat(),
+            "source": _text(observation.source, "source", 100),
+            "source_event_id": _text(observation.source_event_id, "source_event_id", 200),
+        }
+    return [quotes[symbol] for symbol in sorted(quotes)]
 
 
 def _result(cycle_id: str, raw: str) -> PaperCycleResult:

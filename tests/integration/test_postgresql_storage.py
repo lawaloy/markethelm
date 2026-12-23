@@ -68,9 +68,39 @@ from markethelm.workflows.paper_decision import (
     StrategyIntent,
     run_paper_cycle,
 )
+from markethelm.workflows.paper_quote_replay import (
+    list_quote_batches,
+    record_quote_batch,
+    replay_quote_batches,
+)
 from tests.helpers.forecasts import LATER, NOW, outcome, projection, stock
 
 pytestmark = pytest.mark.integration
+
+
+def test_postgresql_quote_batches_replay_without_paper_fills(postgresql_database):
+    init_database()
+    user_id = create_user("paper-replay-pg@example.com", "password123")["id"]
+    observed_at = datetime(2026, 11, 20, 15, tzinfo=timezone.utc)
+    quote = QuoteObservation("AAPL", Decimal("50"), observed_at, "test-feed", "event-1")
+    saved = record_quote_batch("pg-batch-1", [quote])
+    assert record_quote_batch("pg-batch-1", [quote]) == saved
+    assert list_quote_batches() == (saved,)
+
+    def strategy(batch):
+        return StrategyIntent(
+            batch.observations[0].symbol,
+            "BUY",
+            Decimal("1"),
+            "Fixture signal",
+            "Unvalidated strategy",
+            {"batch": batch.batch_id},
+        )
+
+    first = replay_quote_batches(user_id, "pg-replay-v1", strategy)
+    assert len(first) == 1 and first[0].status == "observed"
+    assert replay_quote_batches(user_id, "pg-replay-v1", strategy) == first
+    assert list_paper_orders(user_id) == []
 
 
 def test_postgresql_paper_cycle_is_durable_and_idempotent(postgresql_database):

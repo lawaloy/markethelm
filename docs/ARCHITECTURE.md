@@ -190,6 +190,14 @@ and simulator boundary; retries recover committed outcomes without a second
 fill. A scheduled runner, market-data adapter, and validated strategy are still
 needed for an autonomous hosted loop.
 
+`paper_quote_batches` stores provider-independent intraday quote snapshots in
+the application database. A stable batch ID makes ingestion idempotent and
+rejects changed payloads. The replay workflow reads batches in event-time order
+and feeds a caller-supplied versioned strategy into observation-only decision
+cycles. Replays can be retried without duplicating cycles and cannot modify a
+paper portfolio. Provider ingestion, scheduling, and strategy evaluation are
+separate work.
+
 </details>
 
 <a id="external-api-limiting-and-retries"></a>

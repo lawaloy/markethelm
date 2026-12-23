@@ -395,6 +395,21 @@ _MIGRATIONS = (
     ON paper_decision_cycles(user_id, created_at DESC)""",
         ),
     ),
+    Migration(
+        version=15,
+        name="paper_quote_batches",
+        statements=(
+            """CREATE TABLE paper_quote_batches (
+    batch_id TEXT PRIMARY KEY,
+    as_of TEXT NOT NULL,
+    input_hash TEXT NOT NULL,
+    observations_json TEXT NOT NULL,
+    recorded_at TEXT NOT NULL
+)""",
+            """CREATE INDEX idx_paper_quote_batches_time
+    ON paper_quote_batches(as_of, batch_id)""",
+        ),
+    ),
 )
 
 LATEST_SCHEMA_VERSION = _MIGRATIONS[-1].version
