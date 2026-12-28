@@ -3,6 +3,6 @@ exchange-calendars>=4.13.4
 requests>=2.34.2
 urllib3>=2.8.1
 python-dotenv>=1.2.4
-openai>=3.73.0
+openai>=3.76.1
 pytickersymbols>=1.17.10
 
