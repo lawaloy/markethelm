@@ -15,7 +15,7 @@ from markethelm.storage.paper_execution import (
     paper_portfolio,
     set_paper_controls,
 )
-from markethelm.storage.paper_trading import list_paper_risk_decisions
+from markethelm.storage.paper_trading import PaperAccountNotFound, list_paper_risk_decisions
 from markethelm.storage.users import create_user
 from markethelm.workflows.paper_decision import (
     PaperCycleConflict,
@@ -199,6 +199,58 @@ def test_crash_between_decision_and_completion_recovers_once(users, monkeypatch,
     assert bool(recovered.order_id) is enabled
     assert paper_portfolio(first)["cash"] == (Decimal("400") if enabled else Decimal("500"))
     assert len(list_paper_orders(first)) == int(enabled)
+
+
+def test_recovered_approved_decision_without_order_fails_closed(users, monkeypatch):
+    first, _ = users
+    ready(first)
+    original_finish = paper_decision._finish
+
+    def interrupted(*args):
+        raise RuntimeError("process stopped after fill")
+
+    monkeypatch.setattr(paper_decision, "_finish", interrupted)
+    with pytest.raises(RuntimeError, match="process stopped"):
+        run_paper_cycle(first, "recover", "strategy-v1", [quote()], intent(), mode="paper", now=NOW)
+    with get_connection() as conn:
+        conn.execute("DELETE FROM paper_orders WHERE user_id = ?", (first,))
+        assert (
+            conn.execute(
+                "SELECT status FROM paper_decision_cycles WHERE user_id = ? AND cycle_id = ?",
+                (first, "recover"),
+            ).fetchone()["status"]
+            == "pending"
+        )
+    monkeypatch.setattr(paper_decision, "_finish", original_finish)
+    with pytest.raises(PaperCycleConflict, match="disagree"):
+        run_paper_cycle(first, "recover", "strategy-v1", [quote()], intent(), mode="paper", now=NOW)
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT status, outcome_json FROM paper_decision_cycles "
+            "WHERE user_id = ? AND cycle_id = ?",
+            (first, "recover"),
+        ).fetchone()
+        assert row["status"] == "pending"
+        assert row["outcome_json"] is None
+        assert (
+            conn.execute(
+                "SELECT COUNT(*) AS n FROM paper_orders WHERE user_id = ?", (first,)
+            ).fetchone()["n"]
+            == 0
+        )
+
+
+def test_missing_account_cannot_start_a_cycle(users):
+    first, _ = users
+    for user_id in ("", "   ", "missing"):
+        with pytest.raises(PaperAccountNotFound):
+            run_paper_cycle(user_id, "cycle-1", "strategy-v1", [quote()], intent(), now=NOW)
+    with get_connection() as conn:
+        assert conn.execute("SELECT COUNT(*) AS n FROM paper_decision_cycles").fetchone()["n"] == 0
+        assert (
+            conn.execute("SELECT 1 FROM paper_accounts WHERE user_id = ?", (first,)).fetchone()
+            is None
+        )
 
 
 def test_concurrent_same_cycle_has_one_fill(users):

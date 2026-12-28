@@ -8,6 +8,11 @@ import pytest
 
 from markethelm.storage.database import get_connection, init_database
 from markethelm.storage.paper_activity import list_paper_orders
+from markethelm.storage.paper_execution import (
+    fund_paper_account,
+    paper_portfolio,
+    set_paper_controls,
+)
 from markethelm.storage.users import create_user
 from markethelm.workflows.paper_decision import PaperCycleConflict, QuoteObservation, StrategyIntent
 from markethelm.workflows.paper_quote_replay import (
@@ -90,6 +95,26 @@ def test_replay_orders_by_event_time_and_never_places_paper_orders(user_id):
         ).fetchone()[0]
     assert cycles == 2
     assert len(replay_quote_batches(user_id, "fixture-v2", strategy)) == 2
+
+
+def test_replay_does_not_fill_a_funded_trading_account(user_id):
+    fund_paper_account(user_id, Decimal("500"), now=NOW)
+    set_paper_controls(user_id, trading_enabled=True, kill_switch=False)
+    record_quote_batch("live", [quote()])
+    results = replay_quote_batches(user_id, "fixture-v1", intent)
+    assert [result.status for result in results] == ["observed"]
+    assert all(result.order_id is None and result.approved is None for result in results)
+    assert list_paper_orders(user_id) == []
+    portfolio = paper_portfolio(user_id, now=NOW)
+    assert portfolio["cash"] == Decimal("500")
+    assert portfolio["positions"] == {}
+    with get_connection() as conn:
+        assert (
+            conn.execute(
+                "SELECT COUNT(*) FROM paper_risk_decisions WHERE user_id = ?", (user_id,)
+            ).fetchone()[0]
+            == 0
+        )
 
 
 def test_replay_rejects_changed_strategy_output_for_the_same_version(user_id):

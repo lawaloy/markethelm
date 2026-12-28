@@ -178,6 +178,52 @@ def test_funding_is_one_time_and_cannot_override_existing_state(accounts):
         fund_paper_account(first, Decimal("0"), now=NOW)
 
 
+def test_unfunded_account_cannot_execute_or_enable_trading(accounts):
+    first, _ = accounts
+    with pytest.raises(PaperStateMismatch, match="has not been funded"):
+        execute_paper_order(first, proposal(), market_open=True, now=NOW)
+    with pytest.raises(PaperStateMismatch, match="has not been funded"):
+        set_paper_controls(first, trading_enabled=True, kill_switch=False)
+    with get_connection() as conn:
+        assert (
+            conn.execute("SELECT 1 FROM paper_accounts WHERE user_id = ?", (first,)).fetchone()
+            is None
+        )
+        assert (
+            conn.execute("SELECT 1 FROM paper_orders WHERE user_id = ?", (first,)).fetchone()
+            is None
+        )
+
+
+def test_zero_starting_cash_and_order_without_fill_stop_execution(accounts):
+    first, _ = accounts
+    ready(first)
+    with get_connection() as conn:
+        conn.execute(
+            "UPDATE paper_accounts SET starting_cash = '0', cash = '0' WHERE user_id = ?",
+            (first,),
+        )
+    with pytest.raises(PaperStateMismatch, match="Invalid starting cash"):
+        paper_portfolio(first, now=NOW)
+    with get_connection() as conn:
+        conn.execute(
+            "UPDATE paper_accounts SET starting_cash = '500', cash = '500' WHERE user_id = ?",
+            (first,),
+        )
+    assert execute_paper_order(first, proposal(), market_open=True, now=NOW).decision.approved
+    with get_connection() as conn:
+        conn.execute("DELETE FROM paper_fills WHERE user_id = ?", (first,))
+    with pytest.raises(PaperStateMismatch, match="order and fill counts disagree"):
+        execute_paper_order(first, proposal("next"), market_open=True, now=NOW)
+    with get_connection() as conn:
+        assert (
+            conn.execute(
+                "SELECT COUNT(*) AS n FROM paper_orders WHERE user_id = ?", (first,)
+            ).fetchone()["n"]
+            == 1
+        )
+
+
 def test_loss_resets_for_next_market_day_and_fill_rows_cascade(accounts):
     first, _ = accounts
     ready(first)

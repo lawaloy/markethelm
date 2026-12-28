@@ -150,6 +150,25 @@ def test_unverified_paper_state_fails_closed_without_exposing_balances(db_users)
         assert response.json() == {"detail": "Paper account state could not be verified."}
 
 
+def test_unfunded_account_with_state_does_not_look_empty(db_users):
+    first, _ = db_users
+    record_paper_risk_decision(first["id"], _proposal("unfunded"), market_open=True, now=NOW)
+    with get_connection() as conn:
+        conn.execute("UPDATE paper_accounts SET cash = '50' WHERE user_id = ?", (first["id"],))
+    token = create_access_token(first["id"])
+    with TestClient(app) as client:
+        headers = {"Authorization": f"Bearer {token}"}
+        portfolio = client.get("/api/paper/portfolio", headers=headers)
+        orders = client.get("/api/paper/orders", headers=headers)
+    for response in (portfolio, orders):
+        assert response.status_code == 409
+        assert response.headers["cache-control"] == "no-store"
+        assert response.json() == {"detail": "Paper account state could not be verified."}
+        assert "cash" not in response.json()
+        assert "orders" not in response.json()
+        assert "state" not in response.json()
+
+
 def test_activity_requires_auth_and_database_and_bounds_limit(db_users, monkeypatch):
     first, _ = db_users
     token = create_access_token(first["id"])
