@@ -1,5 +1,6 @@
 """Provider-independent paper cycles preserve evidence and never double-fill."""
 
+import json
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
@@ -237,6 +238,46 @@ def test_recovered_approved_decision_without_order_fails_closed(users, monkeypat
                 "SELECT COUNT(*) AS n FROM paper_orders WHERE user_id = ?", (first,)
             ).fetchone()["n"]
             == 0
+        )
+
+
+def test_recovered_decision_for_a_different_proposal_fails_closed(users, monkeypatch):
+    first, _ = users
+    ready(first)
+    original_finish = paper_decision._finish
+
+    def interrupted(*args):
+        raise RuntimeError("process stopped after fill")
+
+    monkeypatch.setattr(paper_decision, "_finish", interrupted)
+    with pytest.raises(RuntimeError, match="process stopped"):
+        run_paper_cycle(first, "recover", "strategy-v1", [quote()], intent(), mode="paper", now=NOW)
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT input_json FROM paper_risk_decisions WHERE user_id = ?", (first,)
+        ).fetchone()
+        payload = json.loads(row["input_json"])
+        payload["proposal"]["quantity"] = "9"
+        conn.execute(
+            "UPDATE paper_risk_decisions SET input_json = ? WHERE user_id = ?",
+            (json.dumps(payload), first),
+        )
+    monkeypatch.setattr(paper_decision, "_finish", original_finish)
+    with pytest.raises(PaperCycleConflict, match="different decision"):
+        run_paper_cycle(first, "recover", "strategy-v1", [quote()], intent(), mode="paper", now=NOW)
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT status, outcome_json FROM paper_decision_cycles "
+            "WHERE user_id = ? AND cycle_id = ?",
+            (first, "recover"),
+        ).fetchone()
+        assert row["status"] == "pending"
+        assert row["outcome_json"] is None
+        assert (
+            conn.execute(
+                "SELECT COUNT(*) AS n FROM paper_orders WHERE user_id = ?", (first,)
+            ).fetchone()["n"]
+            == 1
         )
 
 
