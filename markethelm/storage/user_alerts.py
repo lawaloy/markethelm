@@ -7,7 +7,11 @@ import sqlite3
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional, Tuple
 
-from markethelm.alerts.alert_paths import alert_rows, polish_alerts_config
+from markethelm.alerts.alert_paths import (
+    alert_rows,
+    polish_alerts_config,
+    strip_hosted_operator_overrides,
+)
 
 from .alert_watches import (
     ensure_alerts_within_limit,
@@ -86,7 +90,11 @@ def _load_config_row(
     ).fetchone()
     if not row:
         return False, None
-    return True, _parse_config_json(row["config_json"])
+    parsed = _parse_config_json(row["config_json"])
+    if parsed is None:
+        return True, None
+    # Drop operator opt-ins even from rows written before the hosted save strip.
+    return True, strip_hosted_operator_overrides(parsed)
 
 
 def load_user_alerts_config(user_id: str) -> Tuple[bool, Optional[Dict[str, Any]]]:
