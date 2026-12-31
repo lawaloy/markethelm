@@ -169,3 +169,23 @@ def test_replay_window_is_bounded_and_inputs_are_validated(user_id):
         record_quote_batch("empty", [])
     with pytest.raises(ValueError, match="unique"):
         record_quote_batch("duplicates", [quote(), quote(event="two")])
+
+
+def test_replay_rejects_inverted_window_invalid_limit_and_noncallable_strategy(user_id):
+    record_quote_batch("first", [quote()])
+    earlier = NOW - timedelta(seconds=1)
+    with pytest.raises(ValueError, match="end must be on or after start"):
+        list_quote_batches(start=NOW, end=earlier)
+    with pytest.raises(ValueError, match="end must be on or after start"):
+        replay_quote_batches(user_id, "fixture-v1", intent, start=NOW, end=earlier)
+    for limit in (0, 1001, True):
+        with pytest.raises(ValueError, match="limit must be between 1 and 1000"):
+            list_quote_batches(limit=limit)
+        with pytest.raises(ValueError, match="limit must be between 1 and 1000"):
+            replay_quote_batches(user_id, "fixture-v1", intent, limit=limit)
+    with pytest.raises(ValueError, match="strategy must be callable"):
+        replay_quote_batches(user_id, "fixture-v1", "not-callable")
+    with get_connection() as conn:
+        cycles = conn.execute("SELECT COUNT(*) FROM paper_decision_cycles").fetchone()[0]
+    assert cycles == 0
+    assert list_paper_orders(user_id) == []

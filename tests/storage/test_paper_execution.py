@@ -224,6 +224,142 @@ def test_zero_starting_cash_and_order_without_fill_stop_execution(accounts):
         )
 
 
+def _count_orders(user_id):
+    with get_connection() as conn:
+        return conn.execute(
+            "SELECT COUNT(*) AS n FROM paper_orders WHERE user_id = ?", (user_id,)
+        ).fetchone()["n"]
+
+
+def _scale_fill_quantity(conn, user_id):
+    conn.execute("UPDATE paper_fills SET quantity = '10' WHERE user_id = ?", (user_id,))
+    conn.execute("UPDATE paper_orders SET quantity = '10' WHERE user_id = ?", (user_id,))
+
+
+def _insert_ghost_position(conn, user_id):
+    conn.execute(
+        """INSERT INTO paper_positions
+           (user_id, symbol, quantity, average_cost, mark_price, mark_at)
+           VALUES (?, 'MSFT', '1', '1', '1', ?)""",
+        (user_id, NOW.isoformat()),
+    )
+
+
+@pytest.mark.parametrize(
+    "tamper, match",
+    [
+        (
+            lambda conn, uid: conn.execute(
+                "UPDATE paper_fills SET price = '1' WHERE user_id = ?", (uid,)
+            ),
+            "Paper order and fill disagree",
+        ),
+        (
+            lambda conn, uid: conn.execute(
+                "UPDATE paper_fills SET realized_pnl = '5' WHERE user_id = ?", (uid,)
+            ),
+            "Fill realized P&L disagrees",
+        ),
+        (
+            lambda conn, uid: conn.execute(
+                "UPDATE paper_fills SET marks_json = '{' WHERE user_id = ?", (uid,)
+            ),
+            "Invalid fill marks",
+        ),
+        (
+            lambda conn, uid: conn.execute(
+                "UPDATE paper_fills SET marks_json = '{}' WHERE user_id = ?", (uid,)
+            ),
+            "Fill marks do not cover positions",
+        ),
+        (_scale_fill_quantity, "Fill overspent paper cash"),
+        (
+            lambda conn, uid: conn.execute(
+                "UPDATE paper_risk_decisions SET approved = 0 WHERE user_id = ?", (uid,)
+            ),
+            "Invalid paper fill",
+        ),
+        (
+            lambda conn, uid: conn.execute(
+                "UPDATE paper_accounts SET reserved_cash = '1' WHERE user_id = ?", (uid,)
+            ),
+            "balances differ from fill ledger",
+        ),
+        (
+            lambda conn, uid: conn.execute(
+                "UPDATE paper_accounts SET cash = 'NaN' WHERE user_id = ?", (uid,)
+            ),
+            "Non-finite paper account amount",
+        ),
+        (
+            lambda conn, uid: conn.execute(
+                "UPDATE paper_positions SET quantity = '9' WHERE user_id = ?", (uid,)
+            ),
+            "Paper position differs from fill ledger",
+        ),
+        (_insert_ghost_position, "Paper positions differ from fill ledger"),
+    ],
+    ids=[
+        "fill_price",
+        "realized_pnl",
+        "marks_json",
+        "marks_coverage",
+        "overspent",
+        "unapproved_fill",
+        "reserved_cash",
+        "nonfinite_cash",
+        "position_quantity",
+        "ghost_position",
+    ],
+)
+def test_corrupted_fill_ledger_stops_execution(accounts, tamper, match):
+    first, _ = accounts
+    ready(first)
+    assert execute_paper_order(first, proposal(), market_open=True, now=NOW).decision.approved
+    with get_connection() as conn:
+        tamper(conn, first)
+    with pytest.raises(PaperStateMismatch, match=match):
+        execute_paper_order(first, proposal("next"), market_open=True, now=NOW)
+    assert _count_orders(first) == 1
+
+
+def test_oversold_fill_stops_execution(accounts):
+    first, _ = accounts
+    ready(first)
+    assert execute_paper_order(first, proposal(), market_open=True, now=NOW).decision.approved
+    sold = execute_paper_order(
+        first, proposal("sell-1", side="SELL", price="100"), market_open=True, now=NOW
+    )
+    assert sold.decision.approved
+    with get_connection() as conn:
+        conn.execute("UPDATE paper_fills SET quantity = '2' WHERE order_id = ?", (sold.order_id,))
+        conn.execute("UPDATE paper_orders SET quantity = '2' WHERE order_id = ?", (sold.order_id,))
+    with pytest.raises(PaperStateMismatch, match="Fill oversold paper position"):
+        execute_paper_order(first, proposal("next"), market_open=True, now=NOW)
+    assert _count_orders(first) == 2
+
+
+def test_simulator_rejects_invalid_controls_clock_and_blank_proposal(accounts):
+    first, _ = accounts
+    with pytest.raises(ValueError, match="Paper controls must be booleans"):
+        set_paper_controls(first, trading_enabled=1, kill_switch=0)
+    with pytest.raises(ValueError, match="timezone-aware"):
+        execute_paper_order(first, proposal(), market_open=True, now=NOW.replace(tzinfo=None))
+    with pytest.raises(ValueError, match="timezone-aware"):
+        paper_portfolio(first, now=NOW.replace(tzinfo=None))
+    with pytest.raises(ValueError, match="proposal_id is required"):
+        execute_paper_order(first, proposal("  "), market_open=True, now=NOW)
+    with get_connection() as conn:
+        assert (
+            conn.execute("SELECT 1 FROM paper_accounts WHERE user_id = ?", (first,)).fetchone()
+            is None
+        )
+        assert (
+            conn.execute("SELECT 1 FROM paper_orders WHERE user_id = ?", (first,)).fetchone()
+            is None
+        )
+
+
 def test_loss_resets_for_next_market_day_and_fill_rows_cascade(accounts):
     first, _ = accounts
     ready(first)
