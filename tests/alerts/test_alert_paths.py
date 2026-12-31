@@ -13,6 +13,7 @@ from markethelm.alerts.alert_paths import (
     polish_alerts_config,
     resolve_alerts_config_path,
     save_alerts_config,
+    strip_hosted_operator_overrides,
     strip_webhook_secrets_from_config,
     update_user_env_vars,
     user_config_dir,
@@ -306,6 +307,63 @@ def test_dedupe_alerts_config_falls_back_for_sentinel_symbols() -> None:
     }
     deduped = dedupe_alerts_config(config)
     assert [a["id"] for a in deduped["alerts"]] == ["bad_none", "bad_nan"]
+
+
+def test_hosted_polish_strips_operator_transport_opt_ins() -> None:
+    """Tenant PUT JSON must not persist flags that opt into process SMTP/webhook."""
+    config = {
+        "defaults": {
+            "email_to": "tenant@example.com",
+            "_allow_alert_smtp": True,
+            "smtp_host": "169.254.169.254",
+            "smtp_password": "stolen",
+            "email_from": "spoof@attacker.example",
+        },
+        "alerts": [
+            {
+                "id": "a1",
+                "email_to": "tenant@example.com",
+                "webhook_url": "https://tenant.example/hook",
+                "_allow_env_webhook": True,
+                "_allow_env_email": True,
+                "_allow_alert_smtp": True,
+                "smtp_host": "attacker.example",
+                "smtp_port": 587,
+                "smtp_user": "root",
+                "smtp_password": "toor",
+                "email_from": "alerts@markethelm.example",
+            }
+        ],
+    }
+    hosted = polish_alerts_config(config, seed_env_email=False)
+    assert "_allow_env_webhook" not in hosted["alerts"][0]
+    assert "_allow_env_email" not in hosted["alerts"][0]
+    assert "_allow_alert_smtp" not in hosted["alerts"][0]
+    assert "smtp_host" not in hosted["alerts"][0]
+    assert "smtp_password" not in hosted["alerts"][0]
+    assert "email_from" not in hosted["alerts"][0]
+    assert hosted["alerts"][0]["email_to"] == "tenant@example.com"
+    assert hosted["alerts"][0]["webhook_url"] == "https://tenant.example/hook"
+    assert "_allow_alert_smtp" not in hosted["defaults"]
+    assert "smtp_password" not in hosted["defaults"]
+    assert hosted["defaults"]["email_to"] == "tenant@example.com"
+
+    file_mode = polish_alerts_config(config, seed_env_email=True)
+    assert file_mode["alerts"][0]["_allow_env_webhook"] is True
+    assert file_mode["alerts"][0]["smtp_host"] == "attacker.example"
+
+
+def test_strip_hosted_operator_overrides_leaves_tenant_channels() -> None:
+    stripped = strip_hosted_operator_overrides(
+        {
+            "defaults": {"webhook_url": "https://tenant.example/hook", "smtp_user": "ops"},
+            "alerts": [{"id": "a1", "email_to": "a@example.com", "_allow_env_email": True}],
+        }
+    )
+    assert stripped["defaults"]["webhook_url"] == "https://tenant.example/hook"
+    assert "smtp_user" not in stripped["defaults"]
+    assert stripped["alerts"][0]["email_to"] == "a@example.com"
+    assert "_allow_env_email" not in stripped["alerts"][0]
 
 
 def test_strip_webhook_secrets_from_config() -> None:

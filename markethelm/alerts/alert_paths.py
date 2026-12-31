@@ -64,6 +64,23 @@ def resolve_alerts_config_path(explicit: Optional[Path] = None) -> Path:
 
 _PLACEHOLDER_EMAILS = frozenset({"you@example.com", "alerts@example.com", "backup@example.com"})
 
+# Operator-only transport opt-ins. File-mode configs may set these; hosted
+# tenant PUT / Settings JSON must not, or a user can steal SMTP creds / the
+# process webhook / the shared mailbox. from_alert() still honors them when
+# present on an in-memory dict (self-host / tests).
+HOSTED_OPERATOR_OVERRIDE_KEYS = frozenset(
+    {
+        "_allow_env_webhook",
+        "_allow_env_email",
+        "_allow_alert_smtp",
+        "smtp_host",
+        "smtp_port",
+        "smtp_user",
+        "smtp_password",
+        "email_from",
+    }
+)
+
 
 def _is_placeholder_webhook(url: str) -> bool:
     lowered = url.lower()
@@ -81,6 +98,36 @@ def alert_rows(config: Dict[str, Any]) -> list[Any]:
     """
     alerts = config.get("alerts") if isinstance(config, dict) else None
     return alerts if isinstance(alerts, list) else []
+
+
+def without_hosted_operator_overrides(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Drop operator transport opt-ins / SMTP overrides from a defaults or alert dict."""
+    return {
+        key: value for key, value in payload.items() if key not in HOSTED_OPERATOR_OVERRIDE_KEYS
+    }
+
+
+def strip_hosted_operator_overrides(config: Dict[str, Any]) -> Dict[str, Any]:
+    """Remove flags that would let a hosted tenant opt into process-wide transport.
+
+    ``_allow_env_webhook`` / ``_allow_env_email`` / ``_allow_alert_smtp`` are
+    documented operator opt-ins. Settings PUT accepts arbitrary alert keys, so
+    they must not survive into ``user_alert_configs`` or ``alert_watches``.
+    """
+    if not isinstance(config, dict):
+        return config
+    cleaned = dict(config)
+    raw_defaults = cleaned.get("defaults")
+    if isinstance(raw_defaults, dict):
+        cleaned["defaults"] = without_hosted_operator_overrides(raw_defaults)
+    alerts: list[Any] = []
+    for alert in alert_rows(cleaned):
+        if isinstance(alert, dict):
+            alerts.append(without_hosted_operator_overrides(alert))
+        else:
+            alerts.append(alert)
+    cleaned["alerts"] = alerts
+    return cleaned
 
 
 def polish_alerts_config(
@@ -123,7 +170,12 @@ def polish_alerts_config(
             cleaned.pop("webhook_url", None)
         alerts.append(cleaned)
     polished["alerts"] = alerts
-    return dedupe_alerts_config(polished)
+    polished = dedupe_alerts_config(polished)
+    # seed_env_email=False is the hosted save/load contract: never persist
+    # operator transport opt-ins from tenant JSON.
+    if not seed_env_email:
+        polished = strip_hosted_operator_overrides(polished)
+    return polished
 
 
 def _price_alert_key(condition: Dict[str, Any]) -> Optional[str]:

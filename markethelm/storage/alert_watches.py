@@ -8,6 +8,7 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
+import markethelm.alerts.alert_paths as alert_paths
 import markethelm.alerts.alert_rules as alert_rules
 import markethelm.storage.database as database
 from markethelm.utils.tickers import normalize_ticker
@@ -357,7 +358,11 @@ def _parse_watch_payload(
         return None
     if not isinstance(defaults, dict):
         defaults = {}
-    return alert, defaults
+    # Tenant JSON can carry operator opt-ins; delivery must not honor them.
+    return (
+        alert_paths.without_hosted_operator_overrides(alert),
+        alert_paths.without_hosted_operator_overrides(defaults),
+    )
 
 
 def _safe_cooldown_minutes(raw_value: Any) -> int:
